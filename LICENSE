@@ -1,0 +1,26 @@
+G-Music — Proprietary License
+Copyright © 2026 White Knight. All rights reserved.
+
+G-Music, its source code and its binary distributions (the "Software") are
+proprietary. No part of the Software may be copied, modified, translated,
+distributed, published, sublicensed or otherwise used, in source or in binary
+form, without the prior written permission of the copyright holder.
+
+Third-party components
+The Software incorporates third-party components that remain governed by their
+own licenses. Those licenses, together with each component's version and
+source, are listed in docs/THIRD-PARTY-LICENSES.md. Nothing in this file alters,
+replaces or restricts them.
+
+Reference material
+MusicBee was used only as a feature and structure map, through static analysis
+of a user-owned installation. No MusicBee code, assets, skins or other files are
+included in the Software, and MusicBee's license does not apply to it.
+
+No warranty
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

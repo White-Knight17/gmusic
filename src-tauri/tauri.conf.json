@@ -1,0 +1,56 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "G-Music",
+  "version": "3.9.4",
+  "identifier": "io.github.whiteknight17.gmusic",
+  "build": {
+    "beforeDevCommand": "CI=1 npm run start",
+    "devUrl": "http://127.0.0.1:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist/g-music/browser"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "G Music",
+        "width": 800,
+        "height": 600
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "createUpdaterArtifacts": true,
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "publisher": "White Knight",
+    "homepage": "https://github.com/White-Knight17/gmusic",
+    "copyright": "Copyright \u00a9 2026 White Knight",
+    "category": "Music",
+    "shortDescription": "Native Linux music player with local library and Navidrome access",
+    "longDescription": "Local-first music player for Linux: scans your music folders, reads tags, plays almost every format and connects to Navidrome (Subsonic/OpenSubsonic) as an extension. MusicBee-style library, playlists, smart playlists, ratings, tag editing, organize, podcasts and a compact tray mode.",
+    "license": "Proprietary",
+    "linux": {
+      "deb": {
+        "desktopTemplate": "linux/g-music.desktop.template"
+      },
+      "rpm": {
+        "desktopTemplate": "linux/g-music.desktop.template"
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEM1MzJCMkRGNjUwMTg0RjAKUldUd2hBRmwzN0l5eFY5SDExZHk1K3JPV3NBWThtRmxYdnNpdHp5TnQyek91dUdISFJwbnowWUIK"
+    }
+  }
+}

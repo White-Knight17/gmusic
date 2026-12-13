@@ -1,0 +1,625 @@
+@use 'mixins' as *;
+
+/* MusicBee Preferences: category list on the left, page content on the right. */
+.settings {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  background: var(--bg-content);
+}
+
+.settings h1 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.pref-cats {
+  width: 12rem;
+  flex: none;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.5rem 0.35rem;
+  border-right: 1px solid var(--border);
+  background: var(--bg-panel);
+}
+
+.pref-cat {
+  display: block;
+  width: 100%;
+  height: 28px;
+  padding: 0 0.5rem;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-dim);
+  text-align: left;
+  font-size: 12.5px;
+}
+
+.pref-cat:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.pref-cat.on {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.pref-body {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.9rem 1.1rem 1.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.card {
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  background: var(--bg-chrome);
+  padding: 0.9rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.card h2 {
+  margin: 0;
+  font-size: 0.95rem;
+  opacity: 0.85;
+}
+
+.value {
+  margin: 0;
+  font-size: 0.88rem;
+}
+
+.value.path {
+  font-size: 0.75rem;
+  @include ellipsis;
+}
+
+.ok {
+  color: var(--accent-strong);
+}
+
+.warn {
+  color: var(--star);
+}
+
+.muted {
+  opacity: 0.6;
+}
+
+.card button {
+  align-self: flex-start;
+  font: inherit;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--bg-chrome);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.card button:hover {
+  border-color: var(--selected-line);
+}
+
+.organize-actions {
+  display: flex;
+  gap: 0.4rem;
+}
+
+/*
+ * Acerca de → the manual update path. The status-bar chip keeps its own compact
+ * block (it lives in a 20px bar); this is the same states laid out in a card,
+ * with room for the package command. No filesystem path is ever shown here.
+ */
+.update-available {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-top: 0.2rem;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid var(--accent-line);
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+}
+
+.update-available .update-title {
+  color: var(--accent-strong);
+}
+
+.update-cmd {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.update-cmd code {
+  min-width: 0;
+  padding: 0.2rem 0.4rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--bg-input);
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 0.78rem;
+  @include ellipsis;
+}
+
+.card button.apply {
+  border-color: var(--accent-line);
+  background: var(--bg-active);
+  color: var(--accent);
+}
+
+.template-input {
+  width: 100%;
+  margin-top: 0.3rem;
+  font: inherit;
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  padding: 0.3rem 0.55rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--bg-input);
+  color: var(--text);
+}
+
+.profiles {
+  margin-top: 0.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.profile-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+}
+
+.profile-row .name {
+  flex: 1;
+}
+
+.sub-sub {
+  margin: 0;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.7;
+}
+
+/* Token pass: dense settings cards. */
+.settings {
+  padding: 0.8rem 1rem 2rem;
+  gap: 0.8rem;
+}
+
+.settings > h1 {
+  margin: 0 0 0.2rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 1.15rem;
+}
+
+.card {
+  border-radius: var(--radius-lg);
+  background: var(--bg-panel);
+  padding: 0.7rem 0.8rem;
+  gap: 0.35rem;
+}
+
+.card h2 {
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-muted);
+  opacity: 1;
+}
+
+.value {
+  font-size: var(--fs-small);
+}
+
+/* Equalizer card */
+.eq-card {
+  grid-column: span 2;
+}
+
+@media (max-width: 720px) {
+  .eq-card {
+    grid-column: auto;
+  }
+}
+
+.eq-presets {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.eq-preset-select {
+  min-width: 9rem;
+  text-transform: capitalize;
+}
+
+.eq-presets button {
+  height: 24px;
+  padding: 0 0.55rem;
+}
+
+.eq-reset {
+  margin-left: auto;
+  color: var(--text-dim);
+}
+
+.eq-bands {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(2.2rem, 1fr));
+  gap: 0.3rem;
+  padding: 0.3rem 0 0;
+}
+
+.eq-bands .band {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.eq-bands .band input[type='range'] {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  width: 18px;
+  height: 84px;
+  min-height: 0;
+  accent-color: var(--accent);
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.eq-bands .gain {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-dim);
+}
+
+.eq-bands .band input:disabled {
+  opacity: 0.35;
+}
+
+.preamp {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--fs-small);
+  color: var(--text-dim);
+}
+
+.preamp input[type='range'] {
+  width: 10rem;
+  height: 4px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  accent-color: var(--accent);
+}
+
+.preamp .value-num {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.crossfade {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--fs-small);
+  color: var(--text-dim);
+}
+
+.crossfade input[type='range'] {
+  width: 9rem;
+  height: 4px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  accent-color: var(--accent);
+}
+
+.crossfade .value-num {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  min-width: 2.2rem;
+}
+
+.rg-mode {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--fs-small);
+  color: var(--text-dim);
+}
+
+.rg-mode select {
+  min-height: 24px;
+  min-width: 10rem;
+}
+
+.theme-picker,
+.pref-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--fs-small);
+  color: var(--text-dim);
+}
+
+.theme-picker select,
+.pref-row select {
+  min-height: 24px;
+  min-width: 9.5rem;
+}
+
+/* T8: the restart offer sits on the row that caused it. */
+.paint-restart {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.releases-url {
+  min-width: 16rem;
+  flex: 1;
+}
+
+.dj-row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  font-size: var(--fs-small);
+  color: var(--text-dim);
+}
+
+.dj-row input[type='number'] {
+  width: 4.5rem;
+}
+
+/* Auto-DJ rules card: they used to live in a tab of their own. */
+.ad-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-top: 0.4rem;
+}
+
+.ad-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.ad-label {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-muted);
+}
+
+.ad-radio {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: var(--fs-small);
+  color: var(--text-dim);
+}
+
+.ad-radio.muted {
+  opacity: 0.55;
+}
+
+.ad-radio input[type='radio'] {
+  accent-color: var(--accent);
+}
+
+.ad-radio select {
+  min-height: 22px;
+  padding-block: 0;
+}
+
+.ad-mix {
+  width: 9rem;
+}
+
+/* Hotkeys page */
+.hotkey-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin: 0.3rem 0;
+}
+
+.hotkey-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 11rem auto auto;
+  gap: 0.4rem;
+  align-items: center;
+  padding: 0.12rem 0.2rem;
+  border-bottom: 1px solid var(--border);
+  font-size: var(--fs-small);
+}
+
+.hotkey-name {
+  color: var(--text-dim);
+  @include ellipsis;
+}
+
+.hotkey-keys {
+  justify-self: start;
+  min-width: 6rem;
+  padding: 0.05rem 0.4rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--bg-input);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 11px;
+  text-align: center;
+}
+
+.hotkey-keys.capturing {
+  border-color: var(--accent-line);
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+}
+
+.hotkey-row button {
+  min-height: 22px;
+  padding: 0 0.45rem;
+}
+
+.hotkey-row button.ghost {
+  background: transparent;
+  color: var(--text-muted);
+}
+
+/* Music folders: one row per folder, each removable on its own. */
+.folder-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.folder-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.folder-list .path {
+  flex: 1;
+  min-width: 0;
+  @include ellipsis;
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: var(--fs-small);
+}
+
+.card .folder-remove {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  min-height: 20px;
+  padding: 0;
+  /* A bare cross, not a button (`.card button` styles the rest of the card). */
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  display: grid;
+  place-items: center;
+  line-height: 0;
+}
+
+.folder-remove app-icon {
+  display: block;
+}
+
+.card .folder-remove:hover,
+.card .folder-remove:focus-visible {
+  background: transparent;
+  border: 0;
+  color: var(--accent);
+}
+
+/* Failed action feedback: same treatment as the other views' alerts. */
+.problem {
+  margin: 0 0 0.6rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--danger-line);
+  border-radius: var(--radius);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: var(--fs-small);
+}
+
+/* ---- audio output (device, native rate, live stream format) ---- */
+
+.audio-device {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-bottom: 0.6rem;
+  font-size: var(--fs-small);
+  color: var(--text-dim);
+}
+
+.audio-device select {
+  max-width: 24rem;
+}
+
+/* Rates and channel counts line up when they change between tracks. */
+.audio-status {
+  margin: 0.35rem 0 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- exclusive mode (S10): the consequences are part of the control ---- */
+
+.exclusive {
+  margin-top: 0.8rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--line);
+}
+
+.exclusive .consequences {
+  margin: 0.35rem 0 0.5rem;
+  padding-left: 1.1rem;
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+}
+
+.exclusive .consequences li {
+  margin: 0.15rem 0;
+}
+
+.exclusive .problem {
+  margin-top: 0.5rem;
+}
+
+.exclusive button {
+  margin-top: 0.15rem;
+}
+
+/* Hardware device names are identifiers: mono, and they never wrap oddly. */
+.exclusive .mono {
+  font-family: var(--mono, monospace);
+  font-size: var(--fs-small);
+}
+
+/* The volume stage does not exist in exclusive mode: say so with the control. */
+.app-volume {
+  margin-top: 0.7rem;
+}
+
+.app-volume input[type='range']:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

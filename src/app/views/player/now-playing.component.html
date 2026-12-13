@@ -1,0 +1,105 @@
+<footer class="bar" role="region" aria-label="Now playing">
+  <div class="meta">
+    @if (player.current(); as np) {
+      <span class="title">{{ np.title }}</span>
+      <span class="meta-sub">
+        @if (player.lastError(); as e) {
+          <span class="error" role="alert">{{ e }}</span>
+        } @else if (np.artist; as artist) {
+          <span class="artist">{{ artist }}</span>
+        }
+        @if (player.mode() === 'local') {
+        <span class="rate" role="group" [attr.aria-label]="i18n.t('col.rating')">
+          @for (star of stars; track star) {
+            <button
+              type="button"
+              class="rate-star"
+              [class.on]="ratingFor(np.song_id) >= star"
+              (click)="setRating(star)"
+              [title]="i18n.t('col.rating') + ' ' + star"
+              [attr.aria-label]="i18n.t('col.rating') + ' ' + star"
+            ><app-icon name="star" [size]="13" [fill]="ratingFor(np.song_id) >= star" /></button>
+          }
+        </span>
+        }
+        @if (bookmarkNote(); as note) {
+          <span class="bookmark-note" role="status">{{ note }}</span>
+        }
+      </span>
+    } @else {
+      <span class="title muted">{{ i18n.t('player.nothing') }}</span>
+      <span class="artist muted">{{ i18n.t('player.nothingHint') }}</span>
+    }
+  </div>
+
+  <div class="controls">
+    <button type="button" (click)="player.toggleShuffle()" [class.on]="player.shuffle()"
+      [title]="i18n.t('player.shuffle')" [attr.aria-label]="i18n.t('player.shuffle')" [attr.aria-pressed]="player.shuffle()"><app-icon name="shuffle" /></button>
+    <button type="button" (click)="player.prev()" [title]="i18n.t('player.previous')" [attr.aria-label]="i18n.t('player.previous')"><app-icon name="skip-back" /></button>
+    <button type="button" class="primary" (click)="player.toggle()"
+      [title]="i18n.t(player.paused() ? 'player.play' : 'player.pause')"
+      [attr.aria-label]="i18n.t(player.paused() ? 'player.play' : 'player.pause')">
+      <app-icon [name]="player.paused() ? 'play' : 'pause'" [size]="16" [fill]="player.paused()" />
+    </button>
+    <button type="button" (click)="player.next()" [title]="i18n.t('player.next')" [attr.aria-label]="i18n.t('player.next')"><app-icon name="skip-forward" /></button>
+    <button type="button" (click)="player.cycleRepeat()" [class.on]="player.repeat() !== 'off'"
+      [title]="i18n.t('player.repeat') + ': ' + player.repeat()" [attr.aria-label]="i18n.t('player.repeat')">
+      <app-icon [name]="player.repeat() === 'one' ? 'repeat-1' : 'repeat'" />
+    </button>
+    <button type="button" (click)="player.stop()" [title]="i18n.t('player.stop')" [attr.aria-label]="i18n.t('player.stop')"><app-icon name="stop" [size]="13" /></button>
+    <button type="button" (click)="openEqualizer()" [title]="i18n.t('settings.equalizer')"
+      [attr.aria-label]="i18n.t('settings.equalizer')"><app-icon name="sliders" [size]="13" /></button>
+    @if (player.mode() === 'local' && player.current()) {
+      <button type="button" class="bookmark-btn" [class.on]="isBookmarked(player.current()?.song_id)"
+        (click)="saveBookmark()" [disabled]="savingBookmark()"
+        [title]="i18n.t('bookmark.save')" [attr.aria-label]="i18n.t('bookmark.save')"
+        [attr.aria-pressed]="isBookmarked(player.current()?.song_id)">
+        <app-icon name="bookmark" [size]="13" [fill]="isBookmarked(player.current()?.song_id)" />
+      </button>
+    }
+    @if (favoritePath()) {
+      <button type="button" [class.on]="isFavorite()" (click)="toggleFavorite()"
+        [title]="i18n.t('favorites.heart')" [attr.aria-label]="i18n.t('favorites.heart')"
+        [attr.aria-pressed]="isFavorite()">
+        <app-icon name="heart" [size]="13" [fill]="isFavorite()" />
+      </button>
+    }
+  </div>
+
+  <div class="seek">
+    <span class="time">{{ fmt(player.posMs()) }}</span>
+    @if (player.current() && player.durationMs() > 0) {
+      <div class="progress" (click)="seekFromEvent($event)" role="slider" tabindex="0"
+        (keydown)="onSeekKey($event)" data-claims-arrow-keys
+        [attr.aria-valuenow]="player.posMs()" [attr.aria-valuemin]="0"
+        [attr.aria-valuemax]="player.durationMs()"
+        [attr.aria-label]="i18n.t('player.position')">
+        @if (wavePeaks().length) {
+          <!-- Paint only (S9): the slider above keeps the click, the arrows and
+               the tooltip, exactly as the DJ platters do. -->
+          <app-waveform [peaks]="wavePeaks()" [progress]="progressScale()" />
+        } @else {
+          <div class="fill" [style.transform]="'scaleX(' + progressScale() + ')'"></div>
+        }
+      </div>
+    } @else {
+      <div class="progress empty" aria-hidden="true"></div>
+    }
+    <span class="time">{{ player.durationMs() > 0 ? fmt(player.durationMs()) : '--:--' }}</span>
+  </div>
+
+  <label class="volume">
+    <app-icon [name]="player.volume() === 0 ? 'volume-off' : 'volume'" [size]="15" />
+    <input
+      type="range"
+      min="0"
+      max="1"
+      step="0.05"
+      [value]="player.volume()"
+      (input)="player.setVolume($any($event.target).valueAsNumber)"
+      [disabled]="player.exclusive()"
+      [attr.title]="player.exclusive() ? i18n.t('audio.volumeFixed') : null"
+      [attr.aria-label]="i18n.t('player.volume')"
+    />
+  </label>
+</footer>

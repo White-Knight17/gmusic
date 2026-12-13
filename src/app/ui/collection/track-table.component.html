@@ -1,0 +1,159 @@
+<div class="table-scroll" #listScroll (scroll)="onScroll($event)" data-claims-arrow-keys>
+  <table class="grid" [class.comfortable]="config().density === 'comfortable'">
+    <thead #listHead>
+      <tr>
+        <th class="check"></th>
+        <th class="num">#</th>
+        @if (config().columns.art) { <th class="art-col"></th> }
+        <th class="col-title" (click)="sort.emit('title')" [attr.aria-sort]="ariaSort('title')">
+          {{ i18n.t('col.title') }} {{ arrow('title') }}
+        </th>
+        @if (config().columns.file) { <th class="col-file">{{ i18n.t('col.file') }}</th> }
+        <th class="col-artist" (click)="sort.emit('artist')" [attr.aria-sort]="ariaSort('artist')">
+          {{ i18n.t('col.artist') }} {{ arrow('artist') }}
+        </th>
+        <th class="col-album" (click)="sort.emit('album')" [attr.aria-sort]="ariaSort('album')">
+          {{ i18n.t('col.album') }} {{ arrow('album') }}
+        </th>
+        @if (config().columns.year) { <th class="col-year">{{ i18n.t('col.year') }}</th> }
+        @if (config().columns.genre) { <th class="col-genre">{{ i18n.t('col.genre') }}</th> }
+        <th (click)="sort.emit('rating')" [attr.aria-sort]="ariaSort('rating')" class="stars-col"
+          [attr.title]="i18n.t('col.rating')"><app-icon name="star" [size]="11" /> {{ arrow('rating') }}</th>
+        <th (click)="sort.emit('duration')" [attr.aria-sort]="ariaSort('duration')" class="dur">
+          {{ i18n.t('col.length') }} {{ arrow('duration') }}
+        </th>
+      </tr>
+      @if (config().columns.filters) {
+        <tr class="col-filters">
+          <td class="check"></td>
+          <td class="num"></td>
+          @if (config().columns.art) { <td></td> }
+          <td>
+            <input type="search" [value]="config().colFilters.title"
+              (input)="colFilter.emit({ field: 'title', value: $any($event.target).value })"
+              [placeholder]="i18n.t('view.filterTitle')" [attr.aria-label]="i18n.t('view.filterTitle')" />
+          </td>
+          @if (config().columns.file) { <td></td> }
+          <td>
+            <input type="search" [value]="config().colFilters.artist"
+              (input)="colFilter.emit({ field: 'artist', value: $any($event.target).value })"
+              [placeholder]="i18n.t('view.filterArtist')" [attr.aria-label]="i18n.t('view.filterArtist')" />
+          </td>
+          <td>
+            <input type="search" [value]="config().colFilters.album"
+              (input)="colFilter.emit({ field: 'album', value: $any($event.target).value })"
+              [placeholder]="i18n.t('view.filterAlbum')" [attr.aria-label]="i18n.t('view.filterAlbum')" />
+          </td>
+          @if (config().columns.year) {
+            <td>
+              <input type="search" [value]="config().colFilters.year"
+                (input)="colFilter.emit({ field: 'year', value: $any($event.target).value })"
+                [placeholder]="i18n.t('col.year')" [attr.aria-label]="i18n.t('col.year')" />
+            </td>
+          }
+          @if (config().columns.genre) {
+            <td>
+              <input type="search" [value]="config().colFilters.genre"
+                (input)="colFilter.emit({ field: 'genre', value: $any($event.target).value })"
+                [placeholder]="i18n.t('view.filterGenre')" [attr.aria-label]="i18n.t('view.filterGenre')" />
+            </td>
+          }
+          <td>
+            <select [value]="config().colFilters.rating"
+              (change)="colFilter.emit({ field: 'rating', value: $any($event.target).value })"
+              [attr.aria-label]="i18n.t('col.rating')">
+              <option value="">★</option>
+              <option value="1">★1+</option>
+              <option value="2">★2+</option>
+              <option value="3">★3+</option>
+              <option value="4">★4+</option>
+              <option value="5">★5</option>
+            </select>
+          </td>
+          <td></td>
+        </tr>
+      }
+    </thead>
+    <tbody>
+      @if (padTop() > 0) {
+        <tr class="pad-row" aria-hidden="true">
+          <td [attr.colspan]="columnCount()" [style.height.px]="padTop()"></td>
+        </tr>
+      }
+      @for (row of visible().rows; track row.key) {
+        @if (row.kind === 'group') {
+          <tr class="group-row">
+            <td [attr.colspan]="columnCount()">
+              <div class="group-head">
+                <span class="group-name">{{ row.header }}</span>
+                @if (row.artist) {
+                  <span class="group-artist">{{ row.artist }}</span>
+                }
+                <span class="group-count">{{ row.count }}</span>
+              </div>
+            </td>
+          </tr>
+        } @else {
+          @let view = row.view ?? resolve(row);
+          <tr (click)="onRowClick($event, row.track)"
+            (contextmenu)="openRowMenu($event, row.track)"
+            tabindex="0" (keydown.enter)="play.emit(row.track)"
+            (keydown.arrowdown)="moveFocus($event, 1)" (keydown.arrowup)="moveFocus($event, -1)"
+            aria-label="Play {{ view.title }}"
+            [class.playing]="view.playing" [class.selected]="view.selected"
+            [class.is-processed]="view.flagged"
+            [class.active]="view.active">
+            <td class="check">
+              <input type="checkbox" [checked]="view.selected"
+                (click)="$event.stopPropagation()" (change)="select.emit(row.track.path)"
+                [attr.aria-label]="'Select ' + view.title" />
+            </td>
+            <td class="num">{{ row.index }}</td>
+            @if (config().columns.art) {
+              <td class="art-col">
+                @if (view.cover; as art) {
+                  <img [src]="art" alt="" loading="lazy" />
+                }
+              </td>
+            }
+            <td>{{ view.title }}
+              <button type="button" class="edit-btn" [title]="i18n.t('local.editTags')"
+                (click)="$event.stopPropagation(); edit.emit(row.track)"><app-icon name="pencil" [size]="13" /></button>
+              @if (rowAction(); as action) {
+                <button type="button" class="edit-btn row-action" [title]="action.label"
+                  [attr.data-act]="action.id"
+                  [attr.aria-label]="action.label + ' ' + view.title"
+                  (click)="$event.stopPropagation(); rowActionFire.emit(row.track)">
+                  <app-icon [name]="action.icon" [size]="13" />
+                </button>
+              }
+              <button type="button" class="edit-btn row-menu" [title]="'Menu'"
+                [attr.aria-label]="'Menu ' + view.title"
+                (click)="openRowMenuFromButton($event, row.track)"><app-icon name="more-vertical" [size]="13" /></button>
+            </td>
+            @if (config().columns.file) { <td class="fname">{{ view.file }}</td> }
+            <td>{{ view.artist }}</td>
+            <td>{{ view.album }}</td>
+            @if (config().columns.year) { <td>{{ view.year }}</td> }
+            @if (config().columns.genre) { <td>{{ view.genre }}</td> }
+            <td class="stars-col">
+              @for (star of stars; track star) {
+                <button type="button" class="star" [class.on]="star <= view.rating"
+                  (click)="$event.stopPropagation(); rate.emit({ track: row.track, stars: star })"
+                  [attr.aria-label]="'Rate ' + star + ' star(s)'"
+                  [title]="'Rate ' + star + ' star(s)'"
+                ><app-icon name="star" [size]="12" [fill]="star <= view.rating" /></button>
+              }
+            </td>
+            <td class="dur">{{ view.duration }}</td>
+          </tr>
+        }
+      }
+      @if (padBottom() > 0) {
+        <tr class="pad-row" aria-hidden="true">
+          <td [attr.colspan]="columnCount()" [style.height.px]="padBottom()"></td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

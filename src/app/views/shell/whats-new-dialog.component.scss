@@ -1,0 +1,120 @@
+/* The "what's new" popup (odd/tasks/whats-new.md, S5). Same surface as the
+   other shell dialogs: scrim behind, one centred card, shared motion tokens. */
+
+.wn-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 75;
+  display: grid;
+  place-items: center;
+  background: var(--scrim);
+  animation: fade-in var(--dur-fast) var(--ease);
+}
+
+.wn-dialog {
+  animation: dialog-in var(--dur-med) var(--ease);
+  display: flex;
+  flex-direction: column;
+  width: min(34rem, 92vw);
+  max-height: min(34rem, 84vh);
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--bg-content);
+  box-shadow: var(--shadow);
+}
+
+.wn-head {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex: none;
+  height: var(--toolbar-h);
+  padding: 0 0.55rem 0 0.7rem;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(180deg, var(--bg-chrome-hi), var(--bg-chrome));
+}
+
+.wn-head h2 {
+  margin: 0;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-dim);
+}
+
+.wn-version {
+  font-size: var(--fs-small);
+  color: var(--text-dim);
+  opacity: 0.8;
+}
+
+.wn-grow {
+  flex: 1;
+}
+
+.wn-close {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  color: var(--text-dim);
+}
+
+.wn-close:hover {
+  color: var(--text);
+  border-color: var(--border);
+}
+
+.wn-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 0.7rem 0.9rem 0.2rem;
+}
+
+.wn-group {
+  margin-bottom: 0.7rem;
+}
+
+.wn-group h3 {
+  margin: 0 0 0.25rem;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.wn-group ul {
+  margin: 0;
+  padding-left: 1.1rem;
+  list-style: disc;
+}
+
+.wn-group li {
+  margin-bottom: 0.18rem;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--text);
+  /* The changelog carries long sentences and URLs; they wrap, never clip. */
+  overflow-wrap: anywhere;
+}
+
+.wn-empty {
+  margin: 0 0 0.6rem;
+  font-size: 12.5px;
+  color: var(--text-dim);
+}
+
+.wn-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.4rem;
+  flex: none;
+  padding: 0.55rem 0.7rem;
+  border-top: 1px solid var(--border);
+}

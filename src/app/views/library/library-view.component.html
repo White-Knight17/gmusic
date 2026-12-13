@@ -1,0 +1,194 @@
+<section class="library">
+  <app-collection-header
+    [title]="i18n.t('library.title')"
+    [filter]="filter()"
+    [placeholder]="i18n.t('library.filterPlaceholder')"
+    (filterChange)="filter.set($event)"
+    (clear)="filter.set('')">
+    <span class="view-toggle slanted" role="group" [attr.aria-label]="i18n.t('library.view')"
+      [class.seg1]="mode() === 'artists'" [class.seg2]="mode() === 'albumTracks'">
+      <button type="button" [class.on]="mode() === 'covers'" (click)="setMode('covers')"
+        [attr.aria-pressed]="mode() === 'covers'" data-mode="covers"
+        [title]="i18n.t('library.mode.covers')"><app-icon name="grid" [size]="14" /></button>
+      <button type="button" [class.on]="mode() === 'artists'" (click)="setMode('artists')"
+        [attr.aria-pressed]="mode() === 'artists'" data-mode="artists"
+        [title]="i18n.t('library.mode.artists')"><app-icon name="list" [size]="14" /></button>
+      <button type="button" [class.on]="mode() === 'albumTracks'" (click)="setMode('albumTracks')"
+        [attr.aria-pressed]="mode() === 'albumTracks'" data-mode="albumTracks"
+        [title]="i18n.t('view.albumTracks')"><app-icon name="disc" [size]="14" /></button>
+    </span>
+
+    <div class="pm-wrap">
+      <button type="button" class="pick pm-btn" (click)="togglePanelMenu()"
+        [class.on]="panelMenu()" [attr.aria-expanded]="panelMenu()"
+        [title]="i18n.t('panel.menu')" [attr.aria-label]="i18n.t('panel.menu')">
+        <app-icon name="more-vertical" [size]="15" />
+      </button>
+      @if (panelMenu()) {
+        <div class="pm-backdrop" (click)="panelMenu.set(false)"></div>
+        <div class="panel-menu" role="menu" (click)="$event.stopPropagation()">
+          <section class="pm-group">
+            <div class="pm-title">{{ i18n.t('menu.layout') }}</div>
+            <div class="pm-row">
+              <button type="button" class="pm-chip" [class.on]="mode() === 'covers'"
+                (click)="setMode('covers')">{{ i18n.t('library.mode.covers') }}</button>
+              <button type="button" class="pm-chip" [class.on]="mode() === 'artists'"
+                (click)="setMode('artists')">{{ i18n.t('library.mode.artists') }}</button>
+              <button type="button" class="pm-chip" [class.on]="mode() === 'albumTracks'"
+                (click)="setMode('albumTracks')">{{ i18n.t('view.albumTracks') }}</button>
+            </div>
+          </section>
+
+          @if (folders().length > 1) {
+            <section class="pm-group">
+              <div class="pm-title">{{ i18n.t('library.folder') }}</div>
+              <div class="pm-row">
+                <select class="pick" [value]="selectedFolder()"
+                  (change)="setFolder($any($event.target).value); panelMenu.set(false)"
+                  [attr.aria-label]="i18n.t('library.folder')">
+                  <option value="">{{ i18n.t('library.allFolders') }}</option>
+                  @for (f of folders(); track f.id) {
+                    <option [value]="f.id">{{ f.name ?? f.id }}</option>
+                  }
+                </select>
+              </div>
+            </section>
+          }
+
+          <section class="pm-group">
+            <div class="pm-title">{{ i18n.t('library.serverSearch') }}</div>
+            <div class="pm-row">
+              <button type="button" class="pm-chip" (click)="panelMenu.set(false); search()"
+                [disabled]="searching()">
+                {{ i18n.t(searching() ? 'library.searching' : 'library.search') }}
+              </button>
+              @if (hasResults) {
+                <button type="button" class="pm-chip" (click)="clear()">{{ i18n.t('library.clear') }}</button>
+              }
+            </div>
+          </section>
+
+          <section class="pm-group">
+            <div class="pm-title">{{ i18n.t('common.refresh') }}</div>
+            <div class="pm-row">
+              <button type="button" class="pm-chip" (click)="refresh()">{{ i18n.t('common.refresh') }}</button>
+            </div>
+          </section>
+        </div>
+      }
+    </div>
+  </app-collection-header>
+
+  @if (searchError(); as e) {
+    <p class="problem" role="alert">{{ i18n.t('library.searchFailed') }} {{ e }}</p>
+  }
+
+  @if (artists.error(); as e) {
+    <p class="problem" role="alert">{{ i18n.t('library.loadFailed') }} {{ e }}</p>
+  }
+
+  @if (results(); as r) {
+    <div class="results" data-claims-arrow-keys>
+      @if (r.artist.length) {
+        <h2>{{ i18n.t('library.artists') }}</h2>
+        @for (a of r.artist; track a.id) {
+          <button class="row" (click)="openArtist(a.id)"
+            (keydown.arrowdown)="moveRow($event, 1, '.row')" (keydown.arrowup)="moveRow($event, -1, '.row')">{{ a.name }}</button>
+        }
+      }
+      @if (r.album.length) {
+        <h2>{{ i18n.t('library.albums') }}</h2>
+        @for (a of r.album; track a.id) {
+          <button class="row" (click)="openAlbum(a.id)"
+            (keydown.arrowdown)="moveRow($event, 1, '.row')" (keydown.arrowup)="moveRow($event, -1, '.row')">
+            {{ a.title }} <span class="muted">{{ a.artist }}</span>
+          </button>
+        }
+      }
+      @if (r.song.length) {
+        <h2>{{ i18n.t('library.songs') }}</h2>
+        @for (s of r.song; track s.id) {
+          <button class="row song" [class.selected]="selected().has(s.id)"
+            (click)="onSongRowClick($event, s)" (contextmenu)="openSongMenu($event, s)"
+            (keydown.arrowdown)="moveRow($event, 1, '.row.song')" (keydown.arrowup)="moveRow($event, -1, '.row.song')">
+            <span class="name">{{ s.title }}</span>
+            <span class="muted">{{ s.artist ?? '' }}</span>
+          </button>
+        }
+      }
+    </div>
+  } @else if (mode() === 'artists') {
+    @if (artists.hasValue()) {
+      <div class="artist-list" data-claims-arrow-keys>
+        @for (a of filteredArtists(); track a.id) {
+          <button class="artist-row" (click)="openArtist(a.id)"
+            (keydown.arrowdown)="moveRow($event, 1, '.artist-row')" (keydown.arrowup)="moveRow($event, -1, '.artist-row')"
+            (contextmenu)="openArtistMenu($event.clientX, $event.clientY, a.name)">
+            <app-icon name="music" [size]="12" />
+            <span class="artist-name">{{ a.name }}</span>
+          </button>
+        } @empty {
+          <p class="muted">{{ i18n.t('library.empty') }}</p>
+        }
+      </div>
+    } @else {
+      <p class="muted"><span class="spinner"></span>{{ i18n.t('common.loading') }}</p>
+    }
+  } @else if (mode() === 'albumTracks') {
+    <app-album-tracks-panel
+      [albums]="albumTrackAlbums()"
+      [artists]="atArtists()"
+      [selectedArtist]="atArtist()"
+      [playingPath]="playingPath()"
+      [emptyText]="i18n.t('library.empty')"
+      [truncatedCount]="atTruncated() ? atAlbums().length - atCap : 0"
+      [display]="atDisplay()"
+      (displayChange)="setAtDisplay($event)"
+      (pick)="openAlbum($event.album.key)"
+      (open)="openAlbum($event.key)"
+      (selectArtist)="selectArtist($event)"
+      (artistMenu)="openArtistMenu($event.x, $event.y, $event.artist)"
+      (play)="playCollectionAlbum($event)"
+      (enqueue)="enqueueCollectionAlbum($event)"
+      (contextMenu)="openAlbumMenu($event)"
+      (playTrack)="playCollectionTrack($event)" />
+  } @else {
+    <app-cover-grid
+      [albums]="filteredAlbums()"
+      [showOpen]="true"
+      [emptyText]="i18n.t('library.empty')"
+      (pick)="playCollectionAlbum($event.album)"
+      (open)="openAlbum($event.key)"
+      (contextMenu)="openAlbumMenu($event)" />
+  }
+</section>
+
+@if (artistMenu(); as am) {
+  <div class="ctx-menu" role="menu" appCtxClamp [anchor]="am" [style.left.px]="am.x" [style.top.px]="am.y"
+    (click)="$event.stopPropagation()">
+    <button type="button" role="menuitem" (click)="artistPlay()"><app-icon name="play" [size]="12" [fill]="true" /> {{ i18n.t('local.play') }}</button>
+    <button type="button" role="menuitem" (click)="artistShuffle()">{{ i18n.t('album.shuffle') }}</button>
+    <button type="button" role="menuitem" (click)="artistPlayNext()"><app-icon name="skip-forward" [size]="12" /> {{ i18n.t('local.playNext') }}</button>
+    <button type="button" role="menuitem" (click)="artistEnqueue()"><app-icon name="plus" [size]="12" /> {{ i18n.t('local.enqueue') }}</button>
+  </div>
+}
+
+@if (albumMenu(); as am) {
+  <div class="ctx-menu" role="menu" appCtxClamp [anchor]="am" [style.left.px]="am.x" [style.top.px]="am.y"
+    (click)="$event.stopPropagation()">
+    <button type="button" role="menuitem" (click)="albumMenuPlay()"><app-icon name="play" [size]="12" [fill]="true" /> {{ i18n.t('local.play') }}</button>
+    <button type="button" role="menuitem" (click)="albumMenuShuffle()">{{ i18n.t('album.shuffle') }}</button>
+    <button type="button" role="menuitem" (click)="albumMenuPlayNext()"><app-icon name="skip-forward" [size]="12" /> {{ i18n.t('local.playNext') }}</button>
+    <button type="button" role="menuitem" (click)="albumMenuEnqueue()"><app-icon name="plus" [size]="12" /> {{ i18n.t('local.enqueue') }}</button>
+    <button type="button" role="menuitem" (click)="albumMenuOpen()"><app-icon name="info" [size]="12" /> {{ i18n.t('library.openAlbum') }}</button>
+  </div>
+}
+
+@if (songMenu(); as sm) {
+  <div class="ctx-menu" role="menu" appCtxClamp [anchor]="sm" [style.left.px]="sm.x" [style.top.px]="sm.y"
+    (click)="$event.stopPropagation()">
+    <button type="button" role="menuitem" [attr.aria-label]="i18n.t('local.play')" (click)="songMenuPlay()"><app-icon name="play" [size]="12" [fill]="true" /> {{ i18n.t('local.play') }}</button>
+    <button type="button" role="menuitem" [attr.aria-label]="i18n.t('local.playNext')" (click)="songMenuPlayNext()"><app-icon name="skip-forward" [size]="12" /> {{ i18n.t('local.playNext') }}</button>
+    <button type="button" role="menuitem" [attr.aria-label]="i18n.t('local.enqueue')" (click)="songMenuEnqueue()"><app-icon name="plus" [size]="12" /> {{ i18n.t('local.enqueue') }}</button>
+  </div>
+}

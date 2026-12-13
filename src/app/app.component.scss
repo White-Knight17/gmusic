@@ -1,0 +1,674 @@
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: var(--toolbar-h);
+  padding: 0 0.6rem;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(180deg, var(--bg-chrome-hi), var(--bg-chrome));
+  user-select: none;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding-right: 0.6rem;
+  margin-right: 0.2rem;
+  border-right: 1px solid var(--border);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--accent-strong);
+  white-space: nowrap;
+}
+
+.connection {
+  font-size: var(--fs-small);
+  color: var(--accent);
+  white-space: nowrap;
+  max-width: 16rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.connection.muted {
+  color: var(--text-muted);
+}
+
+.shell {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.content {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: var(--bg-content);
+}
+
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--bg-app);
+}
+
+app-queue-panel {
+  min-height: 0;
+}
+
+@media (max-width: 900px) {
+  .shell {
+    flex-direction: column;
+  }
+
+  .content {
+    min-height: 0;
+  }
+}
+
+/* MusicBee-style tab strip: compact, left aligned, active tab reads as a tab. */
+
+@media (max-width: 760px) {
+  .tabs {
+    justify-content: flex-start;
+  }
+}
+
+.global-search {
+  display: flex;
+  align-items: center;
+}
+
+.global-search input {
+  width: 13rem;
+  height: 24px;
+  background: var(--bg-input);
+}
+
+.global-search input::placeholder {
+  color: var(--text-muted);
+}
+
+.compact-toggle {
+  width: 24px;
+  min-height: 24px;
+  padding: 0;
+  border-color: var(--border);
+  background: transparent;
+  color: var(--text-dim);
+  line-height: 1;
+}
+
+.compact-toggle:hover {
+  color: var(--text);
+}
+
+.topbar.compact .tabs,
+.topbar.compact .global-search,
+.topbar.compact .connection {
+  display: none;
+}
+
+.shell.compact {
+  grid-template-columns: 1fr;
+}
+
+.drop-note {
+  position: fixed;
+  right: 1rem;
+  bottom: 5.5rem;
+  z-index: 60;
+  padding: 0.5rem 0.8rem;
+  border: 1px solid var(--accent-line);
+  border-radius: var(--radius-lg);
+  background: var(--bg-panel);
+  color: var(--accent-strong);
+  font-size: var(--fs-small);
+  box-shadow: var(--shadow);
+}
+
+.lang-toggle {
+  height: 24px;
+  min-height: 24px;
+  padding: 0 0.4rem;
+  border-color: var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+}
+
+.lang-toggle:hover {
+  color: var(--text);
+}
+
+.topbar.compact .lang-toggle {
+  display: none;
+}
+
+/* MusicBee-style open-view tabs */
+/* Tabs live in their own row under the top bar (the user's layout): the top bar
+   keeps the brand, the search and the shell controls. */
+.view-tabs-row {
+  display: flex;
+  align-items: center;
+  flex: none;
+  height: 26px;
+  padding: 0 0.5rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-chrome);
+}
+
+.view-tabs-row.compact {
+  display: none;
+}
+
+.view-tabs {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  flex: 0 1 auto;
+  min-width: 0;
+  height: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  user-select: none;
+}
+
+.view-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.view-tabs.compact {
+  display: none;
+}
+
+.view-tabs-row .view-tab {
+  align-self: center;
+}
+
+/* The search and the shell buttons stay on the right, as they were. */
+.topbar .grow {
+  flex: 1;
+}
+
+.topbar .global-search {
+  flex: 0 1 18rem;
+  min-width: 7rem;
+}
+
+.view-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 24px;
+  min-height: 0;
+  padding: 0 0.55rem;
+  margin: 0 3px;
+  border: 1px solid var(--border);
+  border-bottom: 0;
+  /* MusicBee-style slanted tab: the whole box skews so the border follows,
+     and the text counters back so it stays upright. */
+  transform: skewX(-12deg);
+  background: var(--bg-chrome);
+  color: var(--text-dim);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+.view-tab .tab-label,
+.view-tab .tab-close {
+  transform: skewX(12deg);
+}
+
+.view-tab:hover {
+  color: var(--text);
+  background: var(--bg-chrome-hi);
+}
+
+.view-tab.on {
+  background: var(--bg-content);
+  color: var(--accent-strong);
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+
+.tab-close {
+  display: inline-grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 2px;
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1;
+}
+
+.tab-close:hover {
+  background: var(--bg-hover);
+  color: var(--danger);
+}
+
+@media (max-width: 900px) {
+  .view-tabs {
+    display: none;
+  }
+}
+
+.dock-toggle {
+  width: 24px;
+  min-height: 24px;
+  padding: 0;
+  border-color: var(--border);
+  background: transparent;
+  color: var(--text-dim);
+  line-height: 1;
+}
+
+.dock-toggle:hover {
+  color: var(--text);
+}
+
+.topbar.compact .dock-toggle {
+  display: none;
+}
+
+/* Keyboard shortcuts overlay */
+.help-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  background: var(--scrim);
+}
+
+.help-card {
+  animation: dialog-in var(--dur-med) var(--ease);
+  min-width: 20rem;
+  max-width: 26rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--bg-panel);
+  box-shadow: var(--shadow);
+}
+
+.help-card h2 {
+  margin: 0 0 0.6rem;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.help-card dl {
+  margin: 0 0 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.help-card dl div {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.help-card dt {
+  width: 7.5rem;
+  flex: none;
+}
+
+.help-card kbd {
+  display: inline-block;
+  padding: 0.05rem 0.35rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--bg-chrome);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text);
+}
+
+.help-card dd {
+  margin: 0;
+  color: var(--text-dim);
+  font-size: var(--fs-small);
+}
+
+/* View-tab strip: back/forward history and the "+" opener */
+/* History arrows: shell controls next to the brand, not part of the tabs. */
+.tab-nav {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  min-height: 22px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1;
+}
+
+.tab-nav:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.tab-nav:focus-visible {
+  outline: 1px solid var(--border-strong);
+  outline-offset: 0;
+}
+
+.tab-nav:disabled {
+  opacity: 0.35;
+}
+
+.tab-add-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: none;
+  padding: 0 0.25rem;
+}
+
+.view-tabs-row .tab-add-wrap {
+  padding-left: 0.4rem;
+}
+
+/* Same slanted shape as the tabs, so the opener reads as part of the strip. */
+.tab-add {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  min-height: 22px;
+  padding: 0;
+  margin: 0 3px;
+  border: 1px solid transparent;
+  transform: skewX(-12deg);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1;
+}
+
+.tab-add app-icon {
+  transform: skewX(12deg);
+}
+
+/* The CD-rip action: a sibling of the tab-add button, same 22px skin. It is
+ * disabled (with the rip.missing tooltip) only when the backend probed and
+ * cd-paranoia is absent. */
+.rip-button {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  min-height: 22px;
+  padding: 0;
+  margin: 0 3px;
+  border: 1px solid transparent;
+  transform: skewX(-12deg);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1;
+}
+
+.rip-button app-icon {
+  transform: skewX(12deg);
+}
+
+.rip-button:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.rip-button:disabled {
+  opacity: 0.5;
+}
+
+/* Same skin as the other shell icons: no accent border at all. */
+.tab-add:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.tab-add.on {
+  border-color: transparent;
+  background: var(--bg-active);
+  color: var(--text);
+}
+
+.tab-add:focus-visible {
+  outline: 1px solid var(--border-strong);
+  outline-offset: 0;
+}
+
+.tab-add-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+}
+
+/* It lives outside `.view-tabs` on purpose: that strip scrolls and would clip
+   the popover. */
+.tab-add-menu {
+  animation: surface-in var(--dur-fast) var(--ease);
+  position: absolute;
+  left: 0;
+  top: calc(100% + 8px);
+  z-index: 60;
+  min-width: 12rem;
+  padding: 0.25rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--bg-panel);
+  box-shadow: var(--shadow);
+}
+
+.tab-add-menu button {
+  display: block;
+  width: 100%;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-dim);
+  text-align: left;
+  font-size: 12px;
+}
+
+.tab-add-menu button:hover {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.tab-add-menu button:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+/* MusicBee Preferences dialog (Ctrl+O) */
+.prefs-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  background: var(--scrim);
+}
+
+.prefs-dialog {
+  animation: dialog-in var(--dur-med) var(--ease);
+  display: flex;
+  flex-direction: column;
+  width: min(54rem, 92vw);
+  height: min(38rem, 84vh);
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--bg-content);
+  box-shadow: var(--shadow);
+}
+
+.prefs-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  height: var(--toolbar-h);
+  padding: 0 0.7rem;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(180deg, var(--bg-chrome-hi), var(--bg-chrome));
+}
+
+.prefs-head h2 {
+  margin: 0;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-dim);
+}
+
+.prefs-close {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-dim);
+}
+
+.prefs-dialog app-settings-view {
+  flex: 1;
+  min-height: 0;
+}
+
+/* MusicBee main menu bar (File · Edit · View · Controls · Tools · Help) */
+.menubar {
+  display: flex;
+  align-items: stretch;
+  flex: none;
+  height: 22px;
+  padding: 0 0.4rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-chrome);
+}
+
+.menubar.compact {
+  display: none;
+}
+
+.menu-wrap {
+  position: relative;
+  display: flex;
+}
+
+.menu-root {
+  height: 100%;
+  padding: 0 0.55rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 11.5px;
+  letter-spacing: 0.01em;
+}
+
+.menu-root:hover,
+.menu-root.on {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+}
+
+.menu-pop {
+  animation: surface-in var(--dur-fast) var(--ease);
+  position: absolute;
+  left: 0;
+  top: 100%;
+  z-index: 61;
+  min-width: 18rem;
+  max-width: 22rem;
+  padding: 0.2rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--bg-panel);
+  box-shadow: var(--shadow);
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: 100%;
+  /* A fixed height clipped the hover/selection box whenever the label wrapped
+     ("Agregar archivos a la biblioteca…"), which read as a broken hover. */
+  min-height: 24px;
+  padding: 0.2rem 0.4rem;
+  line-height: 1.25;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-dim);
+  text-align: left;
+  font-size: 12px;
+}
+
+.menu-item:hover {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.menu-icon {
+  display: inline-flex;
+  width: 16px;
+  justify-content: center;
+  color: var(--text-muted);
+}
+
+.menu-label {
+  flex: 1;
+  min-width: 0;
+}
+
+.menu-key {
+  flex: none;
+  color: var(--text-muted);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.menu-check {
+  color: var(--accent);
+}
+
+.menu-sep {
+  height: 1px;
+  margin: 0.2rem 0.3rem;
+  background: var(--border);
+}

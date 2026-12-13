@@ -1,0 +1,733 @@
+<section class="settings">
+  <nav class="pref-cats" aria-label="Preferences">
+    @for (cat of categories; track cat.id) {
+      <button type="button" class="pref-cat" [class.on]="section() === cat.id" (click)="setSection(cat.id)">
+        {{ i18n.t(cat.key) }}
+      </button>
+    }
+  </nav>
+
+  <div class="pref-body">
+    @if (problem(); as message) {
+      <p class="problem" role="alert">{{ message }}</p>
+    }
+    @if (status.value(); as s) {
+      @if (section() === 'general') {
+        <div class="card">
+          <h2>{{ i18n.t('settings.server') }}</h2>
+          @if (s.server_url) {
+            <p class="value"><app-icon name="link" [size]="13" /> {{ s.server_user }} @ {{ s.server_url }}</p>
+          } @else {
+            <p class="value muted">{{ i18n.t('settings.notConnected') }}</p>
+          }
+          <button type="button" (click)="goConnect()">{{ i18n.t('settings.changeConnection') }}</button>
+          @if (profiles().length > 1) {
+            <div class="profiles">
+              <h3 class="sub-sub">{{ i18n.t('settings.savedConnections') }}</h3>
+              @for (p of profiles(); track p.id) {
+                <div class="profile-row">
+                  <span class="name">
+                    {{ p.name }}
+                    @if (p.active) {
+                      <span class="ok">{{ i18n.t('settings.active') }}</span>
+                    }
+                  </span>
+                  @if (!p.active) {
+                    <button type="button" (click)="useProfile(p)">{{ i18n.t('settings.use') }}</button>
+                  }
+                  <button type="button" class="del" (click)="removeProfile(p)" title="Remove" aria-label="Remove {{ p.name }}"><app-icon name="trash" [size]="13" /></button>
+                </div>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="card">
+          <h2>{{ i18n.t('settings.musicFolder') }}</h2>
+          <p class="value muted">{{ i18n.t('settings.foldersHint') }}</p>
+          @if (library.folders().length) {
+            <ul class="folder-list">
+              @for (folder of library.folders(); track folder) {
+                <li>
+                  <span class="path">{{ folder }}</span>
+                  <button type="button" class="folder-remove" (click)="removeFolder(folder)"
+                    [title]="i18n.t('settings.removeFolder')"
+                    [attr.aria-label]="i18n.t('settings.removeFolder') + ' ' + folder">
+                    <app-icon name="x" [size]="11" />
+                  </button>
+                </li>
+              }
+            </ul>
+          } @else if (s.local_folder) {
+            <p class="value path">{{ s.local_folder }}</p>
+          } @else {
+            <p class="value muted">{{ i18n.t('settings.noFolder') }}</p>
+          }
+          <div class="organize-actions">
+            <button type="button" (click)="addFolder()">{{ i18n.t('settings.addFolder') }}</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>{{ i18n.t('backup.title') }}</h2>
+          <p class="value muted">{{ i18n.t('backup.hint') }}</p>
+          <div class="organize-actions">
+            <button type="button" (click)="backup()" [disabled]="backupBusy()">
+              {{ i18n.t('backup.save') }}
+            </button>
+            <button type="button" (click)="restore()" [disabled]="backupBusy()">
+              {{ i18n.t('backup.restore') }}
+            </button>
+          </div>
+          @if (backupNote(); as note) {
+            <p class="value ok">{{ note }}</p>
+          }
+        </div>
+
+        <div class="card">
+          <h2>{{ i18n.t('settings.about') }}</h2>
+          <p class="value">G Music v{{ s.version }}</p>
+          <div class="organize-actions">
+            <button
+              type="button"
+              (click)="checkUpdates()"
+              [disabled]="updates.checking() || updates.busy()"
+            >
+              {{ i18n.t('updates.checkNow') }}
+            </button>
+            <button type="button" (click)="showWhatsNew()">
+              {{ i18n.t('whatsNew.show') }}
+            </button>
+          </div>
+          @if (updates.checking()) {
+            <p class="value muted">{{ i18n.t('updates.checking') }}</p>
+          } @else if (updates.checkError(); as err) {
+            <p class="value warn">{{ i18n.t('updates.checkFailed') }}: {{ err }}</p>
+          } @else if (updates.checkedUpToDate()) {
+            <p class="value ok">{{ i18n.t('updates.upToDate', { version: s.version }) }}</p>
+          }
+          @if (updates.available(); as rel) {
+            <div class="update-available">
+              <p class="value update-title">
+                {{ i18n.t('updates.available', { version: rel.version }) }}
+              </p>
+              @if (updates.canInstall() || updates.busy()) {
+                <button
+                  type="button"
+                  [disabled]="updates.busy()"
+                  [title]="
+                    updates.restartError()
+                      ? i18n.t('updates.restartFailed')
+                      : i18n.t('updates.installHint')
+                  "
+                  (click)="installUpdate()"
+                >
+                  @switch (updates.state()) {
+                    @case ('downloading') {
+                      @if (updatePercent(); as pct) {
+                        {{ i18n.t('updates.downloading', { percent: pct }) }}
+                      } @else {
+                        {{ i18n.t('updates.starting') }}
+                      }
+                    }
+                    @case ('installing') {
+                      {{ i18n.t('updates.installing') }}
+                    }
+                    @case ('done') {
+                      {{
+                        updates.restartError()
+                          ? i18n.t('updates.installed')
+                          : i18n.t('updates.restarting')
+                      }}
+                    }
+                    @default {
+                      {{ i18n.t('updates.install', { version: rel.version }) }}
+                    }
+                  }
+                </button>
+              } @else if (updates.command(); as cmd) {
+                <p class="value update-title">
+                  {{ i18n.t('updates.packageTitle', { version: rel.version }) }}
+                </p>
+                <div class="update-cmd">
+                  <code>{{ cmd }}</code>
+                  <button type="button" (click)="copyUpdateCommand()">
+                    {{
+                      updates.copied()
+                        ? i18n.t('updates.copied')
+                        : i18n.t('updates.copyCommand')
+                    }}
+                  </button>
+                </div>
+                <p class="value muted">{{ i18n.t('updates.packageHint') }}</p>
+              }
+              @if (updates.error(); as err) {
+                <p class="value warn">{{ i18n.t('updates.failed') }}: {{ err }}</p>
+              }
+              @if (updates.restartError(); as err) {
+                <p class="value muted">{{ i18n.t('updates.restartFailed') }}</p>
+                <p class="value warn">{{ err }}</p>
+              }
+            </div>
+          }
+        </div>
+      }
+
+      @if (section() === 'player') {
+        <div class="card">
+          <h2>{{ i18n.t('settings.playback') }}</h2>
+          <p class="value">
+            Transcoder (ffmpeg):
+            @if (s.ffmpeg_available) {
+              <span class="ok">available ✓</span>
+            } @else {
+              <span class="warn">not found — opus/wma/ape won't play</span>
+            }
+          </p>
+          <p class="value muted">ReplayGain and gapless are applied automatically when the files carry the tags.</p>
+          <label class="rg-mode">
+            <span>ReplayGain</span>
+            <select [value]="player.rgMode()"
+              (change)="player.setReplayGainMode($any($event.target).value)"
+              aria-label="ReplayGain mode"
+            >
+              <option value="off">off</option>
+              <option value="track">per track</option>
+              <option value="album">per album (fallback per track)</option>
+            </select>
+          </label>
+          <label class="crossfade">
+            <span>ReplayGain pre-amp</span>
+            <input
+              type="range"
+              min="-12"
+              max="12"
+              step="0.5"
+              [value]="player.rgPreamp()"
+              (input)="player.setReplayGainPreamp($any($event.target).valueAsNumber)"
+              aria-label="ReplayGain pre-amp"
+            />
+            <span class="value-num">{{ player.rgPreamp() > 0 ? '+' : '' }}{{ player.rgPreamp() }} dB</span>
+          </label>
+          <label class="crossfade">
+            <span>Crossfade</span>
+            <input
+              type="range"
+              min="0"
+              max="12"
+              step="1"
+              [value]="player.crossfadeSecs()"
+              [disabled]="audioOutput().exclusive"
+              (input)="player.setCrossfade($any($event.target).valueAsNumber)"
+              aria-label="Crossfade seconds"
+            />
+            <span class="value-num">
+              {{ player.crossfadeSecs() === 0 ? 'off' : player.crossfadeSecs() + ' s' }}
+            </span>
+          </label>
+          @if (audioOutput().exclusive) {
+            <p class="value muted">{{ i18n.t('audio.crossfadeBypassed') }}</p>
+          }
+        </div>
+
+        <div class="card">
+          <h2>{{ i18n.t('autodj.title') }}</h2>
+          <p class="value muted">{{ i18n.t('autodj.inPlayer') }}</p>
+          <div class="ad-col">
+            <label class="dj-row">
+              <span>{{ i18n.t('autodj.initial') }}</span>
+              <input type="number" min="1" max="100" [value]="player.autoDjInitial()"
+                (change)="player.setAutoDjInitial($any($event.target).valueAsNumber)"
+                aria-label="Initial list size" />
+              <span class="muted">{{ i18n.t('autodj.upcomingTracks') }}</span>
+            </label>
+            <label class="dj-row">
+              <span>{{ i18n.t('autodj.maintain') }}</span>
+              <input type="number" min="0" max="50" [value]="player.autoDjMaintain()"
+                (change)="player.setAutoDjMaintain($any($event.target).valueAsNumber)"
+                aria-label="Upcoming tracks to maintain" />
+            </label>
+
+            <div class="ad-group">
+              <span class="ad-label">{{ i18n.t('autodj.source') }}</span>
+              <label class="ad-radio muted">
+                <input type="radio" name="dj-source" checked disabled />
+                {{ i18n.t('autodj.sourceLibrary') }}
+              </label>
+            </div>
+
+            <div class="ad-group">
+              <span class="ad-label">{{ i18n.t('autodj.selection') }}</span>
+              <label class="ad-radio">
+                <input type="radio" name="dj-mode" [checked]="randomMode()"
+                  (change)="setRandomKind(player.autoDjSelection() === 'random-track' ? 'random-track' : player.autoDjSelection())" />
+                {{ i18n.t('autodj.randomSelectBy') }}
+                <select [value]="player.autoDjSelection()"
+                  (change)="setRandomKind($any($event.target).value)"
+                  [disabled]="!randomMode()"
+                  aria-label="Random selection granularity">
+                  <option value="random-track">{{ i18n.t('autodj.by.track') }}</option>
+                  <option value="random-album">{{ i18n.t('autodj.by.album') }}</option>
+                  <option value="random-artist">{{ i18n.t('autodj.by.artist') }}</option>
+                </select>
+              </label>
+              <label class="ad-radio">
+                <input type="radio" name="dj-mode" [checked]="player.autoDjSelection() === 'higher-rated'"
+                  (change)="player.setAutoDjSelection('higher-rated')" />
+                {{ i18n.t('autodj.higherRated') }}
+              </label>
+              <label class="ad-radio">
+                <input type="radio" name="dj-mode" [checked]="player.autoDjSelection() === 'artist-mix'"
+                  (change)="player.setAutoDjSelection('artist-mix')" />
+                {{ i18n.t('autodj.different') }}
+                <input type="range" min="-100" max="100" step="10" class="ad-mix"
+                  [value]="player.autoDjMix()"
+                  (input)="player.setAutoDjMix($any($event.target).valueAsNumber)"
+                  [disabled]="player.autoDjSelection() !== 'artist-mix'"
+                  aria-label="Same artist bias" />
+                {{ i18n.t('autodj.same') }}
+              </label>
+              <label class="ad-radio muted" [title]="i18n.t('autodj.recentHint')">
+                <input type="radio" name="dj-mode" disabled />
+                {{ i18n.t('autodj.recentlyAdded') }}
+              </label>
+            </div>
+
+            <div class="ad-group">
+              <span class="ad-label">{{ i18n.t('autodj.restrictions') }}</span>
+              <label class="dj-row">
+                {{ i18n.t('autodj.gap') }}
+                <input type="number" min="0" max="20" [value]="player.autoDjSeparation()"
+                  (change)="player.setAutoDjSeparation($any($event.target).valueAsNumber)"
+                  aria-label="Gap before the same artist can repeat" />
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>{{ i18n.t('shutdown.title') }}</h2>
+          <label class="dj-row">
+            <span>{{ i18n.t('shutdown.when') }}</span>
+            <select [value]="player.shutdownMode()"
+              (change)="player.setShutdownMode($any($event.target).value)"
+              aria-label="Auto-shutdown action">
+              <option value="off">{{ i18n.t('shutdown.off') }}</option>
+              <option value="stop">{{ i18n.t('shutdown.stop') }}</option>
+              <option value="quit">{{ i18n.t('shutdown.quit') }}</option>
+            </select>
+          </label>
+          <label class="dj-row">
+            <span>{{ i18n.t('shutdown.after') }}</span>
+            <input type="number" min="0" max="600" [value]="player.shutdownMinutes()"
+              (input)="player.setShutdownMinutes($any($event.target).valueAsNumber)"
+              aria-label="Shut down after N minutes of playback" />
+            <span class="muted">{{ i18n.t('shutdown.minutes') }}</span>
+          </label>
+          <p class="value muted">{{ i18n.t('shutdown.hint') }}</p>
+        </div>
+
+        <div class="card">
+          <h2>{{ i18n.t('skip.title') }}</h2>
+          <label class="dj-row">
+            <span>{{ i18n.t('skip.short') }}</span>
+            <input type="number" min="0" max="600" [value]="player.skipShortSecs()"
+              (input)="player.setSkipShortSecs($any($event.target).valueAsNumber)"
+              aria-label="Skip tracks shorter than" />
+            <span class="muted">{{ i18n.t('skip.seconds') }}</span>
+          </label>
+          <label class="dj-row">
+            <span>{{ i18n.t('skip.after') }}</span>
+            <input type="number" min="0" max="20" [value]="player.skipAfterSkips()"
+              (input)="player.setSkipAfterSkips($any($event.target).valueAsNumber)"
+              aria-label="Skip after N manual skips" />
+          </label>
+          <p class="value muted">{{ i18n.t('skip.hint') }}</p>
+        </div>
+
+        <div class="card">
+          <h2>{{ i18n.t('settings.scrobbling') }}</h2>
+          <label class="toggle">
+            <input type="checkbox" [checked]="scrobbling()" (change)="toggleScrobbling($any($event.target).checked)" />
+            <span>Send now-playing and played scrobbles to Navidrome</span>
+          </label>
+        </div>
+      }
+
+      @if (section() === 'audio') {
+        <div class="card audio-card">
+          <h2>{{ i18n.t('audio.output') }}</h2>
+          @if (audioDevices().length) {
+            <label class="audio-device">
+              <span>{{ i18n.t('audio.output') }}</span>
+              <select class="pick" [value]="audioOutput().device ?? ''"
+                (change)="pickAudioDevice($any($event.target).value)">
+                <option value="">{{ i18n.t('audio.systemDefault') }}</option>
+                @for (device of audioDevices(); track device.name) {
+                  <option [value]="device.name" [selected]="audioOutput().device === device.name">{{ deviceLabel(device) }}</option>
+                }
+              </select>
+            </label>
+
+            <label class="toggle">
+              <input type="checkbox" [checked]="audioOutput().native_rate"
+                (change)="toggleNativeRate($any($event.target).checked)" />
+              <span>{{ i18n.t('audio.nativeRate') }}</span>
+            </label>
+            <p class="value muted">{{ i18n.t('audio.nativeRateHint') }}</p>
+
+            <div class="exclusive">
+              <label class="toggle">
+                <input type="checkbox" [checked]="audioOutput().exclusive"
+                  (change)="toggleExclusive($any($event.target).checked)" />
+                <span>{{ i18n.t('audio.exclusive') }}</span>
+              </label>
+              <p class="value muted">{{ i18n.t('audio.exclusiveHint') }}</p>
+              <ul class="consequences">
+                <li>{{ i18n.t('audio.exclusiveC1') }}</li>
+                <li>{{ i18n.t('audio.exclusiveC2') }}</li>
+                <li>{{ i18n.t('audio.exclusiveC3') }}</li>
+              </ul>
+              @if (exclusivePcm(); as pcm) {
+                <p class="value mono">{{ i18n.t('audio.exclusiveDevice', { pcm }) }}</p>
+              }
+              @if (exclusiveFailure(); as failure) {
+                <p class="problem">{{ failure }}</p>
+                <button type="button" class="pick" (click)="backToShared()">
+                  {{ i18n.t('audio.backToShared') }}
+                </button>
+              }
+            </div>
+
+            <label class="crossfade app-volume">
+              <span>{{ i18n.t('audio.appVolume') }}</span>
+              <input
+                type="range"
+                min="0"
+                max="1"
+                step="0.05"
+                [value]="player.volume()"
+                [disabled]="audioOutput().exclusive"
+                (input)="setVolume($any($event.target).valueAsNumber)"
+                [attr.aria-label]="i18n.t('audio.appVolume')"
+              />
+              <span class="value-num">{{ volumePercent() }}%</span>
+            </label>
+            @if (audioOutput().exclusive) {
+              <p class="value muted">{{ i18n.t('audio.volumeFixed') }}</p>
+            }
+
+            @if (audioStatusLine(); as line) {
+              <p class="value audio-status">{{ line }}</p>
+            }
+            @if (trackChannelsLine(); as line) {
+              <p class="value audio-status">{{ line }}</p>
+            }
+            @if (passthroughLine(); as line) {
+              <p class="value audio-status">{{ line }}</p>
+            }
+            @if (audioMissingLine(); as missing) {
+              <p class="value audio-status">{{ missing }}</p>
+            }
+            @if (audioNote(); as note) {
+              <p class="value muted">{{ note }}</p>
+            }
+          } @else {
+            <p class="value muted">{{ i18n.t('audio.noDevice') }}</p>
+          }
+        </div>
+
+        <div class="card eq-card">
+          <h2>{{ i18n.t('settings.equalizer') }}</h2>
+          @if (audioOutput().exclusive) {
+            <p class="value muted">{{ i18n.t('audio.eqBypassed') }}</p>
+          }
+          @if (eq(); as e) {
+            <label class="toggle">
+              <input type="checkbox" [checked]="e.enabled" (change)="toggleEq($any($event.target).checked)" />
+              <span>10-band equalizer {{ e.enabled ? 'on' : 'off' }}</span>
+            </label>
+
+            <div class="eq-presets">
+              <select class="pick eq-preset-select" [value]="eqPreset()"
+                (change)="pickPreset($any($event.target).value)" [attr.aria-label]="i18n.t('settings.eqPresets')">
+                <option value="">{{ i18n.t('settings.eqPresets') }}…</option>
+                @for (p of eqPresets(); track p) {
+                  <option [value]="p" [selected]="eqPreset() === p">{{ p }}</option>
+                }
+              </select>
+              <button type="button" class="eq-reset" (click)="resetEq()">Reset</button>
+            </div>
+
+            <label class="toggle">
+              <input type="checkbox" [checked]="eqAuto.enabled()" (change)="eqAuto.toggle($any($event.target).checked)" />
+              <span>{{ i18n.t('settings.eqAutoHint') }}</span>
+            </label>
+
+            <div class="eq-bands">
+              @for (hz of eqBands(); track hz; let i = $index) {
+                <label class="band">
+                  <span class="gain">{{ fmtGain(e.gains_db[i] ?? 0) }}</span>
+                  <input
+                    type="range"
+                    min="-12"
+                    max="12"
+                    step="0.5"
+                    [value]="e.gains_db[i] ?? 0"
+                    (input)="setGain(i, $any($event.target).valueAsNumber)"
+                    [disabled]="!e.enabled"
+                    [attr.aria-label]="'Band ' + fmtBand(hz) + ' hertz'"
+                  />
+                  <span class="hz">{{ fmtBand(hz) }}</span>
+                </label>
+              }
+            </div>
+
+            <label class="preamp">
+              <span>Pre-amp</span>
+              <input
+                type="range"
+                min="-24"
+                max="12"
+                step="1"
+                [value]="e.preamp_db"
+                (input)="setPreamp($any($event.target).valueAsNumber)"
+                [disabled]="!e.enabled"
+                aria-label="Pre-amp"
+              />
+              <span class="value-num">{{ fmtGain(e.preamp_db) }} dB</span>
+            </label>
+            <p class="value muted">Boost with pre-amp: bajá el pre-amp si las bandas altas saturan.</p>
+          } @else {
+            <p class="value muted">Equalizer unavailable (no audio device).</p>
+          }
+        </div>
+      }
+
+      @if (section() === 'library') {
+        <div class="card">
+          <h2>{{ i18n.t('settings.topRated') }}</h2>
+          <p class="value muted">{{ i18n.t('settings.topRatedHint') }}</p>
+          <label class="dj-row">
+            <span>{{ i18n.t('settings.topRatedStars') }}</span>
+            <input
+              type="number"
+              min="1"
+              max="5"
+              step="1"
+              [value]="player.topRatedStars()"
+              (change)="player.setTopRatedStars($any($event.target).valueAsNumber)"
+              aria-label="Top rated threshold"
+            />
+            <span class="muted">★</span>
+          </label>
+        </div>
+
+        <div class="card">
+          <h2>{{ i18n.t('settings.autoCovers') }}</h2>
+          <label class="toggle">
+            <input type="checkbox" [checked]="autoCovers()" (change)="toggleAutoCovers($any($event.target).checked)" />
+            <span>{{ i18n.t('settings.autoCoversHint') }}</span>
+          </label>
+        </div>
+
+        <div class="card">
+          <h2>{{ i18n.t('hierarchy.title') }}</h2>
+          <p class="value muted">{{ i18n.t('hierarchy.hint') }}</p>
+          <textarea class="hierarchy-input" rows="5"
+            [value]="genreHierarchy()"
+            (input)="genreHierarchy.set($any($event.target).value)"
+            name="genre-hierarchy"
+            aria-label="Genre hierarchy"></textarea>
+          <div class="organize-actions">
+            <button type="button" (click)="saveHierarchy()">{{ i18n.t('hierarchy.save') }}</button>
+          </div>
+          @if (hierarchyNote(); as note) {
+            <p class="value ok">{{ note }}</p>
+          }
+        </div>
+
+        <div class="card">
+          <h2>{{ i18n.t('sync.title') }}</h2>
+          <p class="value muted">{{ i18n.t('sync.hint') }}</p>
+          <label class="value">
+            {{ i18n.t('sync.template') }}
+            <input type="text" class="template-input" [value]="syncTemplate()"
+              (input)="setSyncTemplate($any($event.target).value)" name="sync-template" />
+          </label>
+          <div class="organize-actions">
+            <button type="button" (click)="pushToDevice()" [disabled]="syncBusy()">
+              {{ i18n.t(syncBusy() ? 'common.loading' : 'sync.push') }}
+            </button>
+          </div>
+          @if (syncNote(); as note) {
+            <p class="value ok">{{ note }}</p>
+          }
+        </div>
+
+        <div class="card">
+          <h2>{{ i18n.t('settings.organize') }}</h2>
+          <p class="value muted">
+            Rename into a folder layout of your choice. Preview first; nothing moves until you apply.
+          </p>
+          <label class="value">
+            Template
+            <input
+              type="text"
+              class="template-input"
+              [value]="organizeTemplate()"
+              (input)="setOrganizeTemplate($any($event.target).value)"
+              name="organize-template"
+            />
+          </label>
+          <p class="value path muted">{{ placeholders }}</p>
+          <div class="organize-actions">
+            <button type="button" (click)="previewOrganize()" [disabled]="organizeBusy()">{{ i18n.t('settings.preview') }}</button>
+            @if (plan()?.moves?.length) {
+              <button type="button" class="apply" (click)="applyOrganize()" [disabled]="organizeBusy()">
+                {{ i18n.t('settings.apply') }} ({{ plan()!.moves.length }})
+              </button>
+            }
+            <button type="button" (click)="undoOrganize()" [disabled]="organizeBusy()">{{ i18n.t('settings.undoLast') }}</button>
+          </div>
+          @if (organizeNote(); as note) {
+            <p class="value ok">{{ note }}</p>
+          }
+          @if (plan(); as p) {
+            <p class="value">To move: {{ p.moves.length }} · skipped: {{ p.skipped.length }}</p>
+            @for (op of p.moves.slice(0, 3); track op.from) {
+              <p class="value path muted">→ {{ op.to }}</p>
+            }
+          }
+        </div>
+      }
+
+      @if (section() === 'hotkeys') {
+        <div class="card">
+          <h2>{{ i18n.t('prefs.hotkeys') }}</h2>
+          <p class="value muted">{{ i18n.t('hotkeys.hint') }}</p>
+          <div class="hotkey-list">
+            @for (action of hotkeyActions; track action) {
+              <div class="hotkey-row">
+                <span class="hotkey-name">{{ i18n.t('hotkey.' + action) }}</span>
+                <kbd class="hotkey-keys" [class.capturing]="hotkeys.capturing() === action">
+                  {{ hotkeys.capturing() === action ? i18n.t('hotkeys.pressKey') : hotkeys.label(action) }}
+                </kbd>
+                <button type="button" (click)="capture(action)">
+                  {{ i18n.t('hotkeys.change') }}
+                </button>
+                <button type="button" class="ghost" [disabled]="hotkeys.isDefault(action)"
+                  (click)="resetHotkey(action)">{{ i18n.t('hotkeys.reset') }}</button>
+              </div>
+            }
+          </div>
+          <div class="organize-actions">
+            <button type="button" (click)="resetAllHotkeys()">{{ i18n.t('hotkeys.resetAll') }}</button>
+          </div>
+        </div>
+      }
+
+      @if (section() === 'internet') {
+        <div class="card">
+          <h2>{{ i18n.t('internet.title') }}</h2>
+          <p class="value muted">{{ i18n.t('internet.howTo') }}</p>
+          <label class="value">
+            {{ i18n.t('internet.clientId') }}
+            <input
+              type="password"
+              class="template-input"
+              [value]="soundcloudInput()"
+              (input)="soundcloudInput.set($any($event.target).value)"
+              [placeholder]="soundcloudConfigured() ? '••••••••' : ''"
+              name="soundcloud-client-id"
+              autocomplete="off"
+            />
+          </label>
+          <p class="value muted">{{ i18n.t('internet.clientIdHint') }}</p>
+          <div class="organize-actions">
+            <button type="button" (click)="saveSoundcloud()">{{ i18n.t('internet.saveId') }}</button>
+            @if (soundcloudConfigured()) {
+              <button type="button" (click)="soundcloudInput.set(''); saveSoundcloud()">
+                {{ i18n.t('common.delete') }}
+              </button>
+            }
+          </div>
+          @if (soundcloudNote(); as note) {
+            <p class="value ok">{{ note }}</p>
+          }
+          <label class="toggle">
+            <input
+              type="checkbox"
+              [checked]="updates.enabled()"
+              (change)="updates.toggle($any($event.target).checked)"
+            />
+            <span>{{ i18n.t('settings.updateCheck') }}</span>
+          </label>
+          <p class="value muted">{{ i18n.t('settings.updateCheckHint') }}</p>
+        </div>
+      }
+
+      @if (section() === 'appearance') {
+        <div class="card">
+          <h2>{{ i18n.t('settings.appearance') }}</h2>
+          <label class="theme-picker">
+            <span>{{ i18n.t('settings.theme') }}</span>
+            <select [value]="themeService.theme()"
+              (change)="themeService.set($any($event.target).value)"
+              aria-label="Theme"
+            >
+              @for (t of themeService.themes; track t.id) {
+                <option [value]="t.id" [selected]="themeService.theme() === t.id">{{ t.label }}</option>
+              }
+            </select>
+          </label>
+          <p class="value muted">{{ i18n.t('settings.themeHint') }}</p>
+          <label class="pref-row">
+            <span>{{ i18n.t('settings.waveBar') }}</span>
+            <select [value]="player.waveBar() ? 'wave' : 'plain'"
+              (change)="player.setWaveBar($any($event.target).value === 'wave')"
+              [attr.aria-label]="i18n.t('settings.waveBar')"
+            >
+              <option value="wave">{{ i18n.t('settings.waveBarWave') }}</option>
+              <option value="plain">{{ i18n.t('settings.waveBarPlain') }}</option>
+            </select>
+          </label>
+          <p class="value muted">{{ i18n.t('settings.waveBarHint') }}</p>
+          <!-- T8: WebKit's renderer is fixed at startup, so the row reports what
+               is detected and what is painting, and applying a change is a
+               restart (offered right here). The options are literal on purpose:
+               a `@for` inside a `<select>` is created after its `[value]`
+               binding runs, and the control then stays on the first option. -->
+          <label class="paint-row pref-row">
+            <span>{{ i18n.t('settings.paint') }}</span>
+            <select [value]="paintPreference()"
+              (change)="pickRenderer($any($event.target).value)"
+              [attr.aria-label]="i18n.t('settings.paint')"
+            >
+              <option value="automatic">{{ i18n.t('settings.paintAutomatic') }}</option>
+              <option value="gpu">{{ i18n.t('settings.paintGpu') }}</option>
+              <option value="software">{{ i18n.t('settings.paintSoftware') }}</option>
+            </select>
+          </label>
+          <p class="value muted">{{ i18n.t('settings.paintHint') }}</p>
+          @if (paintDetectedLine(); as detected) {
+            <p class="value muted paint-detected">{{ detected }}</p>
+          }
+          @if (restartRequired()) {
+            <p class="value warn paint-restart">
+              <span>{{ i18n.t('settings.paintRestart') }}</span>
+              <button type="button" (click)="restartNow()">
+                {{ i18n.t('settings.paintRestartNow') }}
+              </button>
+            </p>
+          }
+          @if (paintNote(); as note) {
+            <p class="value ok">{{ note }}</p>
+          }
+        </div>
+      }
+    } @else {
+      <p class="muted">Loading…</p>
+    }
+  </div>
+</section>

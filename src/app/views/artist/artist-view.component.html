@@ -1,0 +1,31 @@
+<section class="artist">
+  <h1>{{ title() }}</h1>
+
+  @if (problem(); as e) {
+    <p class="problem" role="alert">{{ i18n.t('artist.loadError') }} {{ e }}</p>
+  }
+
+  @if (loading()) {
+    <p class="muted">{{ i18n.t('common.loading') }}</p>
+  }
+
+  <app-cover-grid
+    [albums]="albumCards()"
+    [showOpen]="true"
+    [selectedKeys]="markedAlbumKeys()"
+    [emptyText]="i18n.t('library.empty')"
+    (pick)="pickCover($event)"
+    (play)="playAlbum($event)"
+    (contextMenu)="openAlbumMenu($event)" />
+
+  @if (albumMenu(); as am) {
+    <div class="ctx-menu" role="menu" appCtxClamp [anchor]="am" [style.left.px]="am.x" [style.top.px]="am.y"
+      (click)="$event.stopPropagation()">
+      <button type="button" role="menuitem" (click)="albumMenuPlay()"><app-icon name="play" [size]="12" [fill]="true" /> {{ i18n.t('local.play') }}</button>
+      <button type="button" role="menuitem" (click)="albumMenuShuffle()">{{ i18n.t('album.shuffle') }}</button>
+      <button type="button" role="menuitem" (click)="albumMenuPlayNext()"><app-icon name="skip-forward" [size]="12" /> {{ i18n.t('local.playNext') }}</button>
+      <button type="button" role="menuitem" (click)="albumMenuEnqueue()"><app-icon name="plus" [size]="12" /> {{ i18n.t('local.enqueue') }}</button>
+      <button type="button" role="menuitem" (click)="albumMenuOpen()"><app-icon name="info" [size]="12" /> {{ i18n.t('library.openAlbum') }}</button>
+    </div>
+  }
+</section>

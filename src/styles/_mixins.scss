@@ -1,0 +1,24 @@
+// Patterns repeated across components, in one place.
+//
+// Only include what is actually repeated: a mixin nobody calls is worse than
+// the three lines it replaced.
+
+/// Truncate a single line with an ellipsis. The three declarations are always
+/// needed together — forgetting `white-space` is what makes a "truncated" cell
+/// wrap instead.
+@mixin ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/// Keyboard focus ring. `outline: none` is only acceptable with this.
+@mixin focus-ring($color: var(--accent-line)) {
+  outline: none;
+  box-shadow: inset 0 0 0 2px #{$color};
+}
+
+/// Selection bar on the left edge of a row.
+@mixin selected-bar($color: var(--selected-line)) {
+  box-shadow: inset 2px 0 0 #{$color};
+}

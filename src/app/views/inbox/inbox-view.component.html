@@ -1,0 +1,103 @@
+<section class="inbox">
+  <header class="head">
+    <div class="head-text">
+      <h1>{{ i18n.t('inbox.title') }}</h1>
+      <p class="hint">{{ i18n.t('inbox.hint') }}</p>
+    </div>
+    <div class="head-actions">
+      <label class="toggle">
+        <input
+          type="checkbox"
+          class="show-processed"
+          [checked]="showProcessed()"
+          (change)="toggleShowProcessed()" />
+        {{ i18n.t('inbox.showProcessed') }}
+      </label>
+      <button type="button" class="restore-all" (click)="restoreAll()" [disabled]="loading()">
+        {{ i18n.t('inbox.restoreAll') }}
+      </button>
+      <button type="button" (click)="reload()" [disabled]="loading()">
+        {{ i18n.t('common.refresh') }}
+      </button>
+      <button type="button" class="play-all" (click)="playAll()" [disabled]="!tracks().length">
+        {{ i18n.t('album.playAll') }}
+      </button>
+    </div>
+  </header>
+
+  @if (problem(); as problem) {
+    <p class="problem" role="alert">{{ problem }}</p>
+  }
+  @if (note(); as note) {
+    <p class="saved-note">{{ note }}</p>
+  }
+
+  @if (bulkCount() > 1) {
+    <div class="bulk-bar">
+      <span>{{ i18n.t('inbox.selected', { n: bulkCount() }) }}</span>
+      <button type="button" data-act="mark-processed" (click)="markProcessed(selectionPaths())">
+        {{ i18n.t('inbox.markProcessed') }}
+      </button>
+      <button type="button" (click)="openPlaylistPicker()">{{ i18n.t('playlists.addTo') }}…</button>
+      <button type="button" data-act="trash" (click)="trash(selectionPaths())">
+        {{ i18n.t('inbox.deleteSelected') }}
+      </button>
+      <button type="button" (click)="selectAll()">{{ i18n.t('inbox.selectAll') }}</button>
+      <button type="button" (click)="clearSelection()">{{ i18n.t('inbox.clearSelection') }}</button>
+    </div>
+  }
+
+  @if (loading() && !rows().length) {
+    <p class="muted">{{ i18n.t('common.loading') }}</p>
+  }
+
+  <app-track-table
+    [rows]="rows()"
+    [config]="tableConfig()"
+    [rowAction]="rowAction()"
+    (play)="playTrack($event)"
+    (activate)="activateRow($event)"
+    (toggleRow)="toggleSelect($event)"
+    (select)="toggleSelect($event)"
+    (shiftClick)="selectRange($event)"
+    (addRange)="selectRange($event, true)"
+    (menu)="openMenuAt($event.x, $event.y, $event.track)"
+    (rate)="setRating($event.track, $event.stars)"
+    (edit)="editTags($event)"
+    (rowActionFire)="markProcessed([$event.path])"
+    (sort)="sortKey.set($event); sortAsc.update((asc) => (sortKey() === $event ? !asc : true))" />
+
+  @if (!loading() && !rows().length && !problem()) {
+    <p class="muted empty">{{ i18n.t('inbox.empty') }}</p>
+  }
+
+  @if (menu(); as target) {
+    <app-track-menu
+      [target]="target"
+      [rating]="ratingOf(target.track)"
+      [canFavorite]="true"
+      [anyFavorited]="menuAnyFavorited()"
+      [hasSelection]="menuHasSelection()"
+      [extras]="menuExtras()"
+      (play)="menuPlay()"
+      (playSelection)="menuPlaySelection()"
+      (playNext)="menuPlayNext()"
+      (enqueue)="menuEnqueue()"
+      (favorite)="menuFavorite()"
+      (addToPlaylist)="menuAddToPlaylist()"
+      (edit)="menuEdit()"
+      (reveal)="menuReveal()"
+      (search)="menuSearch($event)"
+      (rate)="setRating(target.track, $event)"
+      (extraAction)="menuExtra($event)" />
+  }
+
+  @if (picker()) {
+    <app-playlist-picker
+      [playlists]="pickerLists()"
+      [count]="pendingCount()"
+      (choose)="addToPlaylist($event)"
+      (create)="createPlaylist($event)"
+      (cancel)="picker.set(false)" />
+  }
+</section>

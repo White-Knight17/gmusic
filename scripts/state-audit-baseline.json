@@ -1,0 +1,34 @@
+{
+  "clicks": {
+    "src/app/app.component.html": 8,
+    "src/app/ui/collection/cover-grid.component.html": 2,
+    "src/app/ui/collection/track-table.component.html": 6,
+    "src/app/views/album/album-view.component.html": 1,
+    "src/app/views/artist/artist-view.component.html": 1,
+    "src/app/views/assistant/assistant.component.html": 2,
+    "src/app/views/library/library-view.component.html": 4,
+    "src/app/views/local/local-view.component.html": 5,
+    "src/app/views/player/now-playing.component.html": 1,
+    "src/app/views/playlists/playlists-view.component.html": 4,
+    "src/app/views/radio/radio-view.component.html": 1,
+    "src/app/views/shell/queue-panel.component.html": 1
+  },
+  "errors": {
+    "src/app/api/local-library.ts": 5,
+    "src/app/api/player.ts": 8,
+    "src/app/app.component.ts": 8,
+    "src/app/views/album/album-view.component.ts": 2,
+    "src/app/views/artist/artist-view.component.ts": 2,
+    "src/app/views/dj/dj-view.component.ts": 1,
+    "src/app/views/library/library-view.component.ts": 3,
+    "src/app/views/local/local-view.component.ts": 2,
+    "src/app/views/player/now-playing.component.ts": 2,
+    "src/app/views/radio/radio-view.component.ts": 1,
+    "src/app/views/settings/settings-view.component.ts": 1,
+    "src/app/views/shell/queue-panel.component.ts": 3
+  },
+  "listeners": {
+    "src/app/api/local-library.ts": 1,
+    "src/app/views/shell/status-bar.component.ts": 1
+  }
+}

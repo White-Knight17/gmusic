@@ -1,0 +1,148 @@
+<nav class="menubar" aria-label="Main menu" [class.compact]="compact()">
+  @for (menu of menus; track menu.id) {
+    <div class="menu-wrap">
+      <button type="button" class="menu-root" [class.on]="openMenu() === menu.id"
+        [attr.aria-expanded]="openMenu() === menu.id" (click)="toggleMenu(menu.id)">{{ i18n.t(menu.key) }}</button>
+      @if (openMenu() === menu.id) {
+        <div class="menu-backdrop" (click)="openMenu.set(null)"></div>
+        <div class="menu-pop" role="menu" (click)="$event.stopPropagation()">
+          @for (item of menu.items; track $index) {
+            @if (item.type === 'sep') {
+              <div class="menu-sep" role="separator"></div>
+            } @else {
+              <button type="button" role="menuitem" class="menu-item" [class.on]="item.on && item.on()"
+                (click)="runMenuItem(item.action)">
+                <span class="menu-icon">
+                  @if (item.icon) { <app-icon [name]="item.icon" [size]="13" /> }
+                </span>
+                <span class="menu-label">{{ i18n.t(item.key) }}</span>
+                @if (item.shortcut) { <span class="menu-key">{{ item.shortcut }}</span> }
+                @if (item.on && item.on()) { <app-icon class="menu-check" name="check" [size]="12" /> }
+              </button>
+            }
+          }
+        </div>
+      }
+    </div>
+  }
+</nav>
+<header class="topbar" [class.compact]="compact()">
+  <span class="brand"><app-icon name="music" [size]="15" /> G-Music</span>
+  <button type="button" class="tab-nav" (click)="goBack()" [disabled]="!canBack()"
+    [title]="i18n.t('tabs.back')" [attr.aria-label]="i18n.t('tabs.back')"><app-icon name="chevron-left" [size]="14" /></button>
+  <button type="button" class="tab-nav" (click)="goForward()" [disabled]="!canForward()"
+    [title]="i18n.t('tabs.forward')" [attr.aria-label]="i18n.t('tabs.forward')"><app-icon name="chevron-right" [size]="14" /></button>
+  <span class="grow"></span>
+  <form class="global-search" (submit)="globalSearch(); $event.preventDefault()">
+    <input type="search" [placeholder]="i18n.t('search.placeholder')" [value]="searchText()"
+      (input)="searchText.set($any($event.target).value)" name="global-search" [attr.aria-label]="i18n.t('search.library')" />
+  </form>
+  <button type="button" class="dock-toggle" (click)="cycleDock()" [title]="i18n.t('panel.dock')" aria-label="Dock panel">
+    <app-icon [name]="dockIcon()" [size]="14" />
+  </button>
+  <button type="button" class="lang-toggle" (click)="toggleLang()" [title]="i18n.lang() === 'es' ? 'Switch to English' : 'Cambiar a español'">
+    {{ langLabel() }}
+  </button>
+  <button type="button" class="compact-toggle" (click)="toggleCompact()"
+    [title]="i18n.t(compact() ? 'topbar.full' : 'topbar.compact')" aria-label="Toggle compact mode">
+    <app-icon [name]="compact() ? 'minimize' : 'maximize'" [size]="14" />
+  </button>
+  @if (connection.value(); as c) {
+    <span class="connection"><app-icon name="link" [size]="12" /> {{ c.user }} @ {{ c.server_url }}</span>
+  } @else {
+    <span class="connection muted">{{ i18n.t('topbar.notConnected') }}</span>
+  }
+</header>
+<div class="view-tabs-row" [class.compact]="compact()">
+<nav class="view-tabs" role="tablist" aria-label="Open views" [class.compact]="compact()">
+  @for (url of openTabs(); track url) {
+    <button
+      type="button"
+      role="tab"
+      class="view-tab"
+      [class.on]="activeTab() === url"
+      [attr.aria-selected]="activeTab() === url"
+      (click)="goTab(url)"
+    >
+      <span class="tab-label">{{ tabLabel(url) }}</span>
+      @if (openTabs().length > 1) {
+        <span class="tab-close" role="presentation" (click)="closeTab(url, $event)"><app-icon name="x" [size]="11" /></span>
+      }
+    </button>
+  }
+</nav>
+  <div class="tab-add-wrap">
+      <button type="button" class="tab-add" (click)="toggleAddMenu()"
+        [class.on]="addMenu()" [attr.aria-expanded]="addMenu()"
+        [title]="i18n.t('tabs.add')" [attr.aria-label]="i18n.t('tabs.add')"><app-icon name="plus" [size]="14" /></button>
+      @if (addMenu()) {
+        <div class="tab-add-backdrop" (click)="addMenu.set(false)"></div>
+        <div class="tab-add-menu" role="menu">
+          @for (tab of closedTabs(); track tab.link) {
+            <button type="button" role="menuitem" (click)="openTab(tab.link)">{{ i18n.t(tab.key) }}</button>
+          } @empty {
+            <span class="muted">{{ i18n.t('tabs.allOpen') }}</span>
+          }
+        </div>
+      }
+    </div>
+  <button type="button" class="rip-button" (click)="rip.show()"
+    [disabled]="rip.available() === false"
+    [title]="rip.available() === false ? i18n.t('rip.missing') : i18n.t('rip.open')"
+    [attr.aria-label]="i18n.t('rip.open')">
+    <app-icon name="disc" [size]="14" />
+  </button>
+</div>
+
+<div class="shell" [class.compact]="compact()">
+  @if (!compact() && dock() === 'left') {
+    <app-queue-panel class="docked-left" />
+  }
+  <main class="content">
+    <router-outlet />
+  </main>
+  @if (!compact() && dock() === 'right') {
+    <app-queue-panel />
+  }
+</div>
+<app-status-bar />
+<app-now-playing />
+@if (showHelp()) {
+  <div class="help-backdrop" (click)="showHelp.set(false)">
+    <div class="help-card" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <h2>{{ i18n.t('help.title') }}</h2>
+      <dl>
+        @for (row of shortcuts(); track row.action) {
+          <div><dt><kbd>{{ row.keys }}</kbd></dt><dd>{{ i18n.t(row.label) }}</dd></div>
+        }
+      </dl>
+      <button type="button" (click)="showHelp.set(false)">
+        {{ i18n.t('help.close') }} (Esc)
+      </button>
+    </div>
+  </div>
+}
+<app-assistant />
+
+<!-- Novedades de esta versión: una vez por versión, y reabrible desde Acerca de. -->
+<app-whats-new-dialog />
+<!-- Extracción de CD: panel modal, abre con el botón de disco de la fila de tabs. -->
+<app-rip-panel />
+@if (prefs()) {
+  <div class="prefs-backdrop" (click)="ui.closePrefs()">
+    <div class="prefs-dialog" role="dialog" aria-modal="true" [attr.aria-label]="i18n.t('prefs.title')"
+      (click)="$event.stopPropagation()">
+      <header class="prefs-head">
+        <h2>{{ i18n.t('prefs.title') }}</h2>
+        <button type="button" class="prefs-close" (click)="ui.closePrefs()"
+          [attr.aria-label]="i18n.t('help.close')"><app-icon name="x" [size]="14" /></button>
+      </header>
+      @for (v of [ui.prefsSection()]; track v) {
+        <app-settings-view />
+      }
+    </div>
+  </div>
+}
+@if (dropNote(); as note) {
+  <div class="drop-note" role="status">{{ note }}</div>
+}

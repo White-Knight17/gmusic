@@ -1,0 +1,169 @@
+@if (rip.open()) {
+  <div class="rp-backdrop" (click)="close()">
+    <div
+      class="rp-dialog"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-label]="i18n.t('rip.title')"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="rp-head">
+        <app-icon name="disc" [size]="14" />
+        <h2>{{ i18n.t('rip.title') }}</h2>
+        @if (rip.discId(); as id) {
+          <span class="rp-id" [title]="i18n.t('rip.discId')">{{ id }}</span>
+        }
+        <span class="rp-grow"></span>
+        <button
+          #first
+          type="button"
+          class="rp-close"
+          (click)="close()"
+          [attr.aria-label]="i18n.t('rip.close')"
+        >
+          <app-icon name="x" [size]="14" />
+        </button>
+      </header>
+
+      <div class="rp-body">
+        @if (rip.available() === false) {
+          <p class="rp-warn" role="status"><app-icon name="info" [size]="13" /> {{ i18n.t('rip.missing') }}</p>
+        }
+        @if (rip.error(); as error) {
+          <!-- The backend's message, verbatim: it names the cause. -->
+          <p class="rp-error" role="alert">{{ error }}</p>
+        }
+        @if (rip.outcome(); as outcome) {
+          <p class="rp-note" role="status">
+            {{ outcome.cancelled
+              ? i18n.t('rip.doneCancelled', { done: outcome.tracks_done })
+              : i18n.t('rip.done', { done: outcome.tracks_done }) }}
+          </p>
+          @if (outcome.cover_error; as coverError) {
+            <p class="rp-warn" role="status">
+              {{ i18n.t('rip.coverFailed', { message: coverError }) }}
+            </p>
+          }
+        }
+
+        @if (rip.scanning()) {
+          <p class="rp-muted">{{ i18n.t('rip.scanning') }}</p>
+        } @else if (rip.release(); as release) {
+          @if (rip.releases().length > 1) {
+            <label class="rp-row">
+              <span class="rp-label">{{ i18n.t('rip.release') }}</span>
+              <select
+                class="rp-select"
+                [value]="rip.releaseIndex()"
+                (change)="pickRelease($any($event.target).value)"
+                [disabled]="rip.running()"
+              >
+                @for (candidate of rip.releases(); track candidate.id; let i = $index) {
+                  <option [value]="i">
+                    {{ candidate.artist }} — {{ candidate.title }}{{ candidate.date ? ' (' + candidate.date + ')' : '' }}
+                  </option>
+                }
+              </select>
+            </label>
+          } @else {
+            <p class="rp-release">{{ release.artist }} — {{ release.title }}</p>
+          }
+
+          <div class="rp-row">
+            <span class="rp-label">{{ i18n.t('rip.format') }}</span>
+            <select
+              class="rp-select"
+              [value]="rip.format()"
+              (change)="setFormat($any($event.target).value)"
+              [disabled]="rip.running()"
+              [attr.aria-label]="i18n.t('rip.format')"
+            >
+              @for (format of formats; track format.value) {
+                <option [value]="format.value">{{ format.label }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="rp-row">
+            <span class="rp-label">{{ i18n.t('rip.folder') }}</span>
+            <span class="rp-path" [title]="rip.folder() ?? ''">
+              {{ rip.folder() ?? i18n.t('rip.noFolder') }}
+            </span>
+            <button type="button" class="rp-small" (click)="pickFolder()" [disabled]="rip.running()">
+              {{ i18n.t('rip.pickFolder') }}
+            </button>
+          </div>
+
+          <div class="rp-tracks-head">
+            <span class="rp-label">{{ i18n.t('rip.tracks') }}</span>
+            <span class="rp-count">
+              {{ i18n.t('rip.selected', { count: rip.selected().length, total: rip.tracks().length }) }}
+            </span>
+            <span class="rp-grow"></span>
+            <button
+              type="button"
+              class="rp-small"
+              (click)="rip.selectAllTracks()"
+              [disabled]="rip.running()"
+            >
+              {{ i18n.t('rip.selectAll') }}
+            </button>
+          </div>
+
+          <ul class="rp-tracks">
+            @for (track of rip.tracks(); track track.number) {
+              <li class="rp-track">
+                <label class="rp-check">
+                  <input
+                    type="checkbox"
+                    [checked]="rip.selected().includes(track.number)"
+                    (change)="toggle(track.number)"
+                    [disabled]="rip.running()"
+                  />
+                  <span class="rp-number">{{ track.number }}</span>
+                  <span class="rp-title">{{ track.title || i18n.t('rip.untitled') }}</span>
+                  <span class="rp-length">{{ duration(track) }}</span>
+                </label>
+              </li>
+            }
+          </ul>
+
+          @if (rip.progress(); as progress) {
+            <div class="rp-progress">
+              <div class="rp-progress-head">
+                <span>{{ i18n.t('rip.progress', { track: progress.track, total: progress.total_tracks }) }}</span>
+                <span class="rp-grow"></span>
+                <span class="rp-count">
+                  {{ progress.tracks_done }}/{{ progress.total_tracks }}
+                </span>
+              </div>
+              <div class="rp-bar">
+                <div class="rp-fill" [style.transform]="totalFill()"></div>
+              </div>
+              <div class="rp-bar rp-bar-track">
+                <div class="rp-fill" [style.transform]="fill(progress.fraction)"></div>
+              </div>
+            </div>
+          }
+        } @else {
+          <p class="rp-muted">{{ i18n.t('rip.noRelease') }}</p>
+          <button type="button" class="rp-small" (click)="rescan()" [disabled]="rip.scanning()">
+            {{ i18n.t('rip.rescan') }}
+          </button>
+        }
+      </div>
+
+      <footer class="rp-actions">
+        @if (rip.running()) {
+          <button type="button" class="rp-cancel" (click)="cancel()" [disabled]="rip.cancelling()">
+            {{ rip.cancelling() ? i18n.t('rip.cancelling') : i18n.t('rip.cancel') }}
+          </button>
+        } @else {
+          <button type="button" class="rp-start" (click)="start()" [disabled]="!rip.canStart()">
+            {{ i18n.t('rip.start') }}
+          </button>
+        }
+      </footer>
+    </div>
+  </div>
+}

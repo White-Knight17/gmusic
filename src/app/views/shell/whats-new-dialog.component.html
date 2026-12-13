@@ -1,0 +1,52 @@
+@if (notes.open()) {
+  <div class="wn-backdrop" (click)="notes.close()">
+    <div
+      class="wn-dialog"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-label]="i18n.t('whatsNew.title')"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="wn-head">
+        <h2>{{ i18n.t('whatsNew.title') }}</h2>
+        @if (notes.notes(); as n) {
+          <span class="wn-version">v{{ n.version }}</span>
+        }
+        <span class="wn-grow"></span>
+        <button
+          type="button"
+          class="wn-close"
+          (click)="notes.close()"
+          [attr.aria-label]="i18n.t('whatsNew.close')"
+        >
+          <app-icon name="x" [size]="14" />
+        </button>
+      </header>
+
+      <div class="wn-body">
+        @if (notes.notes(); as n) {
+          @for (group of n.sections; track $index) {
+            <section class="wn-group">
+              @if (group.heading) {
+                <h3>{{ group.heading }}</h3>
+              }
+              <ul>
+                @for (item of group.items; track $index) {
+                  <li>{{ item }}</li>
+                }
+              </ul>
+            </section>
+          } @empty {
+            <p class="wn-empty">{{ i18n.t('whatsNew.empty') }}</p>
+          }
+        }
+      </div>
+
+      <footer class="wn-actions">
+        <button #acknowledge type="button" class="wn-done" (click)="done()">
+          {{ i18n.t('whatsNew.done') }}
+        </button>
+      </footer>
+    </div>
+  </div>
+}

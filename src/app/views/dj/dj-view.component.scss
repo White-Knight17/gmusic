@@ -1,0 +1,649 @@
+/* The DJ surface: two records in the booth, one list per deck under them, and
+   the strip a DJ reaches for at the bottom. Tokens only — the surface has to
+   survive all 17 themes without a single literal colour. */
+
+.dj-surface {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--bg-content);
+}
+
+.dj-surface .bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  flex: none;
+  min-height: var(--toolbar-h);
+  padding: 0.2rem 0.6rem;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(180deg, var(--bg-chrome-hi), var(--bg-chrome));
+}
+
+.dj-surface .bar h1 {
+  margin: 0;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-dim);
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+/* ---- the booth: two platters, one per deck, facing each other ---- */
+
+.booth {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+  padding: 0.6rem;
+  /* A very short window scrolls the booth rather than squashing the records.
+     Nothing here animates, so the scroll container stays inert (ui-traps #2). */
+  overflow: auto;
+}
+
+.platter {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-height: 0;
+  min-width: 0;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-panel);
+  overflow: hidden;
+}
+
+.platter-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.deck-name {
+  font-size: var(--fs-small);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--text-muted);
+}
+
+.deck-state {
+  margin-left: auto;
+  padding: 0 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.deck-state.on {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+/* The disc sits on the centre side of its half, so A's record and B's record
+   look at each other instead of looking at the window edges. */
+.stage {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.platter[data-deck='A'] .stage {
+  flex-direction: row-reverse;
+}
+
+/* ---- the record ---- */
+
+/* Small on purpose. This app paints the webview in software on one of the
+   developer's machines (the NVIDIA proprietary path in `renderer.rs`), so a
+   platter has to stay cheap: 156 px of artwork, and the only thing that ever
+   animates is `transform: rotate` — no repaint of a large bitmap, no relayout.
+   It is also why the cover is requested as a thumbnail: at this size the
+   scaling the full-size panel cover suffered is invisible. */
+.disc {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 156px;
+  height: 156px;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--bg-input);
+  box-shadow: 0 1px 3px var(--scrim);
+  color: var(--text-muted);
+  overflow: hidden;
+  /* 33⅓ rpm: one turn every 1.8 s. A paused record keeps its angle and picks
+     the turn up from there, which is why the state is the play state. */
+  animation: dj-disc-spin 1.8s linear infinite;
+  animation-play-state: paused;
+}
+
+.disc.spinning {
+  animation-play-state: running;
+}
+
+@keyframes dj-disc-spin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.disc img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Grooves are a hint at this size: a ring every 3 px, at an opacity that keeps
+   the artwork readable instead of texturing over it. */
+.disc-grooves {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: repeating-radial-gradient(
+    circle at 50% 50%,
+    var(--text-muted) 0 0.5px,
+    transparent 0.5px 3px
+  );
+  opacity: 0.13;
+  pointer-events: none;
+}
+
+/* The centre label: opaque, with the spindle hole above the deck letter so
+   neither one hides the other. */
+.disc-label {
+  position: absolute;
+  inset: 31%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--bg-chrome-hi);
+  pointer-events: none;
+}
+
+.disc-hole {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--bg-input);
+  box-shadow: 0 0 0 1px var(--border-strong);
+}
+
+.disc-letter {
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.12em;
+  color: var(--text);
+}
+
+/* Reduced motion: the record is simply still. The global override shortens the
+   animation, but a platter that keeps turning in some corner is not what a
+   motion-sensitive user asked for. */
+@media (prefers-reduced-motion: reduce) {
+  .disc,
+  .disc.spinning {
+    animation: none;
+  }
+}
+
+/* ---- what the platter is doing, next to the record ---- */
+
+.readout {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.track {
+  min-height: 2.3rem;
+}
+
+.title {
+  font-size: var(--fs-ui);
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.artist {
+  font-size: var(--fs-small);
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.clock {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: var(--fs-small);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-dim);
+}
+
+.clock .time {
+  flex: none;
+  min-width: 2.6rem;
+  text-align: center;
+}
+
+/* The strip is the record, not a progress bar: the engine's envelope is
+   painted inside it (`app-waveform`, S6) and, where there is none, the strip
+   falls back to the solid fill this used to be. It stays the same click
+   target — the same `role="slider"`, keys and `data-claims-arrow-keys` — the
+   canvas is paint only, so no gesture moved. */
+.seekbar {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--track);
+  cursor: pointer;
+}
+
+.seekbar.empty {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.seekbar:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 1px var(--selected-line);
+}
+
+.transport {
+  flex: none;
+  display: flex;
+  gap: 0.35rem;
+}
+
+.transport button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 24px;
+  padding-inline: 0.55rem;
+}
+
+.transport .main {
+  border-color: var(--accent-line);
+  color: var(--accent-strong);
+}
+
+.problem {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--danger);
+}
+
+/* ---- the loader: the picker adds to the list or loads straight away ---- */
+
+.picker {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.picker input[type='search'] {
+  width: 100%;
+  min-height: 24px;
+}
+
+.rows {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: 9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-input);
+}
+
+.rows li {
+  display: flex;
+  align-items: stretch;
+}
+
+.rows .load-now {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: var(--row-h);
+  padding: 0 0.45rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  text-align: left;
+  font-size: var(--fs-small);
+  color: var(--text-dim);
+}
+
+.rows .load-now:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.rows .add {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  min-height: var(--row-h);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.rows .add:hover {
+  background: var(--bg-hover);
+  color: var(--accent-strong);
+}
+
+.row-title {
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.row-artist {
+  margin-left: auto;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* ---- a deck's own list ("un listado de A y B") ---- */
+
+.deck-list {
+  /* Hug the rows it holds and grow with them, instead of stretching to the
+     bottom of the booth: two tracks and a screenful of empty panel read as an
+     unfinished surface. `max-height` keeps a long list scrollable. */
+  flex: 0 1 auto;
+  max-height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-row);
+  overflow: hidden;
+}
+
+.list-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 26px;
+  padding: 0 0.35rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.list-title {
+  font-size: var(--fs-small);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-muted);
+}
+
+.count {
+  padding: 0 0.4rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--bg-input);
+  font-size: 10px;
+  /* Dim text at 10 px is what turned a count into "plato 2": the pill has to
+     carry the number, and the number has to carry a noun. */
+  color: var(--text);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.list-head .playlist-pick {
+  max-width: 9.5rem;
+  min-height: 22px;
+  font-size: var(--fs-small);
+  color: var(--text-dim);
+}
+
+.list-head .clear-list {
+  min-height: 22px;
+  padding-inline: 0.45rem;
+  font-size: var(--fs-small);
+}
+
+.empty-list {
+  margin: 0;
+  padding: 0.5rem 0.45rem;
+  font-size: var(--fs-small);
+}
+
+/* The queue scrolls on its own; it never animates (ui-traps #2). */
+.queue {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: 46vh;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: auto;
+}
+
+.queue li {
+  display: flex;
+  align-items: stretch;
+}
+
+/* Hover is a text signal here, never a second background: a loaded row already
+   owns `--bg-selected`, and two backgrounds fighting is what hid a selection
+   ring in the album grid (ui-traps #4). */
+.queue li:hover .queue-title {
+  color: var(--accent-strong);
+}
+
+.queue-load {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  min-height: var(--row-h);
+  padding: 0 0.35rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  text-align: left;
+  font-size: var(--fs-small);
+  color: var(--text-dim);
+}
+
+.queue-load:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1px var(--selected-line);
+}
+
+.queue-title {
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.queue-artist {
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.on-deck {
+  flex: none;
+  margin-left: auto;
+  padding: 0 0.3rem;
+  border: 1px solid var(--accent-line);
+  border-radius: 999px;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--accent-strong);
+}
+
+/* The row on the platter. */
+.queue li.loaded {
+  background: var(--bg-selected);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.queue-remove {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  min-height: var(--row-h);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.queue-remove:hover {
+  background: var(--bg-hover);
+  color: var(--danger);
+}
+
+/* ---- the mixer strip ---- */
+
+.mixer {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  flex-wrap: wrap;
+  padding: 0.3rem 0.8rem;
+  border-top: 1px solid var(--border);
+  background: linear-gradient(180deg, var(--bg-chrome-hi), var(--bg-chrome));
+}
+
+.strip-group {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 30px;
+}
+
+/* Every control on the strip says what it is: the crossfade used to be implied
+   by position alone. */
+.strip-label {
+  font-size: var(--fs-small);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.fader-group {
+  flex: 1 1 16rem;
+  min-width: 12rem;
+}
+
+.fader {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.fader .crossfader {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--accent);
+}
+
+.fader-end {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.transition {
+  gap: 0.6rem;
+  padding-left: 0.9rem;
+  border-left: 1px solid var(--border);
+}
+
+.length {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.length input[type='number'] {
+  width: 3.6rem;
+  min-height: 24px;
+}
+
+.transition .main {
+  min-height: 24px;
+  border-color: var(--accent-line);
+  color: var(--accent-strong);
+}
+
+.pilot-group {
+  gap: 0.5rem;
+  padding-left: 0.9rem;
+  border-left: 1px solid var(--border);
+  font-size: var(--fs-small);
+}
+
+.pilot-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}

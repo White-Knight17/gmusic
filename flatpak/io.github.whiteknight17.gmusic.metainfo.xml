@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.whiteknight17.gmusic</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>LicenseRef-proprietary</project_license>
+  <name>G-Music</name>
+  <summary>Native Linux music player with local library and Navidrome access</summary>
+  <description>
+    <p>
+      G-Music is a local-first music player for Linux. It scans your music folders,
+      reads their tags and plays almost every format without asking for an account or
+      an internet connection.
+    </p>
+    <p>What it does:</p>
+    <ul>
+      <li>MusicBee-style library with a sortable track table, album covers and an artist rail.</li>
+      <li>Ratings, playlists, smart playlists, play history and skip counters kept by the app.</li>
+      <li>Tag editing, artwork lookup and "Organize files" moves inside your music folder.</li>
+      <li>Navidrome (Subsonic/OpenSubsonic) access as an extension, plus open radio, Deezer and SoundCloud previews.</li>
+      <li>Podcasts, an equalizer, crossfade, an Auto-DJ rule set and a two-deck DJ view.</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">io.github.whiteknight17.gmusic.desktop</launchable>
+  <provides>
+    <binary>g-music</binary>
+  </provides>
+  <categories>
+    <category>AudioVideo</category>
+    <category>Audio</category>
+    <category>Music</category>
+  </categories>
+  <keywords>
+    <keyword>music</keyword>
+    <keyword>player</keyword>
+    <keyword>library</keyword>
+    <keyword>album</keyword>
+    <keyword>playlist</keyword>
+    <keyword>navidrome</keyword>
+  </keywords>
+  <url type="homepage">https://github.com/White-Knight17/gmusic</url>
+  <url type="bugtracker">https://github.com/White-Knight17/gmusic/issues</url>
+  <developer id="io.github.whiteknight17">
+    <name>White Knight</name>
+  </developer>
+  <content_rating type="oars-1.1" />
+  <releases>
+    <release version="3.9.4" date="2026-12-11">
+      <description>
+        <p>Ratings in their own table, rating filters and the 3.0 release set.</p>
+      </description>
+    </release>
+  </releases>
+</component>

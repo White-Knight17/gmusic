@@ -1,0 +1,86 @@
+<section class="stats">
+  <header class="bar">
+    <h1>{{ i18n.t('stats.title') }}</h1>
+    <span class="grow"></span>
+    <button type="button" (click)="load()" [disabled]="loading()">
+      {{ i18n.t(loading() ? 'common.loading' : 'common.refresh') }}
+    </button>
+    <button type="button" class="danger" (click)="clear()" [disabled]="clearing() || !stats()?.total_plays">
+      {{ i18n.t('stats.clear') }}
+    </button>
+  </header>
+
+  @if (problem(); as e) {
+    <p class="problem" role="alert">{{ e }}</p>
+  }
+
+  @if (loading()) {
+    <p class="muted stats-loading"><span class="spinner"></span>{{ i18n.t('common.loading') }}</p>
+  }
+
+  <div class="summary">
+    <div class="kpi">
+      <span class="kpi-value">{{ stats()?.total_plays ?? 0 }}</span>
+      <span class="kpi-label">{{ i18n.t('stats.totalPlays') }}</span>
+    </div>
+    <div class="kpi">
+      <span class="kpi-value">{{ uniqueTracks() }}</span>
+      <span class="kpi-label">{{ i18n.t('stats.uniqueTracks') }}</span>
+    </div>
+  </div>
+
+  <div class="columns">
+    <section class="card">
+      <h2>{{ i18n.t('stats.topTracks') }}</h2>
+      @for (row of topTracks(); track row.key; let i = $index) {
+        <div class="row">
+          <span class="pos">{{ i + 1 }}</span>
+          <span class="name">{{ row.name }}</span>
+          <span class="detail">{{ row.detail }}</span>
+          <span class="plays">{{ row.plays }}</span>
+        </div>
+      } @empty {
+        <p class="muted">{{ i18n.t('stats.empty') }}</p>
+      }
+    </section>
+
+    <section class="card">
+      <h2>{{ i18n.t('stats.topArtists') }}</h2>
+      @for (row of topArtists(); track row.key; let i = $index) {
+        <div class="row">
+          <span class="pos">{{ i + 1 }}</span>
+          <span class="name">{{ row.name }}</span>
+          <span class="plays">{{ row.plays }}</span>
+        </div>
+      } @empty {
+        <p class="muted">{{ i18n.t('stats.empty') }}</p>
+      }
+    </section>
+
+    <section class="card">
+      <h2>{{ i18n.t('stats.topAlbums') }}</h2>
+      @for (row of topAlbums(); track row.key; let i = $index) {
+        <div class="row">
+          <span class="pos">{{ i + 1 }}</span>
+          <span class="name">{{ row.name }}</span>
+          <span class="plays">{{ row.plays }}</span>
+        </div>
+      } @empty {
+        <p class="muted">{{ i18n.t('stats.empty') }}</p>
+      }
+    </section>
+  </div>
+
+  <section class="card recent">
+    <h2>{{ i18n.t('stats.recent') }}</h2>
+    @for (play of recent(); track play.at + play.path) {
+      <div class="row">
+        <span class="name">{{ play.title }}</span>
+        <span class="detail">{{ play.artist }}</span>
+        <span class="when">{{ fmtDate(play.at) }}</span>
+      </div>
+    } @empty {
+      <p class="muted">{{ i18n.t('stats.empty') }}</p>
+    }
+  </section>
+</section>

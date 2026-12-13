@@ -1,0 +1,86 @@
+[package]
+name = "g-music"
+version = "3.9.4"
+description = "G-Music — native Linux music player (local library + Navidrome)"
+authors = ["White Knight"]
+edition = "2024"
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+[lib]
+# The `_lib` suffix may seem redundant but it is necessary
+# to make the lib name unique and wouldn't conflict with the bin name.
+# This seems to be only an issue on Windows, see https://github.com/rust-lang/cargo/issues/8519
+name = "g_music_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-opener = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-window-state = "2"
+# Official updater: signature verification (minisign) and the AppImage
+# replacement. Everything else (manifest URL resolution, install-type detection,
+# the deb/rpm command) lives in `src/updates.rs`.
+tauri-plugin-updater = "2"
+# `dlopen` probe for the Linux tray library: with `panic = "abort"` (release
+# profile) a missing libappindicator cannot be caught, it has to be avoided.
+libc = "0.2"
+lofty = "0.22"
+opus-pure = "0.2"
+base64 = "0.22"
+sha1 = "0.10"
+notify = "8"
+quick-xml = "0.37"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "blocking"] }
+rodio = { version = "0.21", default-features = false, features = ["playback", "wav", "mp3", "flac", "vorbis", "mp4", "symphonia-aac", "symphonia-adpcm", "symphonia-aiff", "symphonia-alac", "symphonia-caf", "symphonia-mkv"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time"] }
+# The desktop service (`src/mpris.rs`): MPRIS over the session bus. Async on the
+# tokio runtime the app already runs on, and `default-features = false` on
+# purpose — the default `async-io` backend would pull a second event loop for a
+# feature that only ever speaks D-Bus.
+zbus = { version = "5", default-features = false, features = ["tokio"] }
+md-5 = "0.10"
+hex = "0.4"
+rand = "0.9"
+thiserror = "2"
+rusqlite = { version = "0.42.0", features = ["bundled"] }
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "webp"] }
+sha2 = "0.11.1"
+unicode-normalization = "0.1.26"
+
+[dev-dependencies]
+wiremock = "0.6"
+tempfile = "3"
+# Direct access for engine-level isolation tests.
+symphonia = { version = "0.5", default-features = false, features = ["isomp4", "aac"] }
+
+
+# `tauri dev` runs a debug build. Decoding audio (symphonia) and the audio
+# pipeline in debug are slow enough to starve the realtime thread while the UI
+# is busy — that is the ALSA `underrun occurred` burst you hear as lag. Dependencies
+# are optimised; the app crate stays unoptimised so it is still debuggable.
+# One-time cost: the next dev build recompiles every dependency.
+#
+# Disk guard: target/ reached ~80G because full DWARF for ~400 crates plus
+# incremental sessions accumulate across builds. Line tables keep backtraces
+# useful at a fraction of the size, and disabling incremental stops the growth.
+[profile.dev]
+incremental = false
+debug = 1
+
+[profile.dev.package."*"]
+opt-level = 2
+
+# Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+panic = "abort"
+strip = true

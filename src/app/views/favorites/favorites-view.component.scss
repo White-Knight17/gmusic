@@ -1,0 +1,65 @@
+.favs { padding: 1.2rem 1.5rem; display: flex; flex-direction: column; gap: 0.7rem; }
+.head { display: flex; align-items: center; justify-content: space-between; }
+.head h1 { margin: 0; font-size: 1.25rem; }
+.rows { display: flex; flex-direction: column; gap: 0.2rem; }
+.row { display: grid; grid-template-columns: 1.4rem 1fr auto 3.4rem; gap: 0.6rem; align-items: center; text-align: left; padding: 0.4rem 0.7rem; border: 1px solid var(--border); border-radius: 0.3rem; background: var(--bg-row); color: var(--star); cursor: pointer; }
+.row:hover { border-color: var(--star); }
+.row .name { color: var(--text); }
+button { font: inherit; padding: 0.3rem 0.7rem; border: 1px solid var(--border-strong); border-radius: 0.3rem; background: var(--bg-chrome); color: var(--text); cursor: pointer; }
+.dur { text-align: right; opacity: 0.65; font-variant-numeric: tabular-nums; }
+.muted { opacity: 0.6; }
+.problem { color: var(--danger); margin: 0; font-size: 0.85rem; }
+
+/* Token pass: dense favorite rows. */
+.favs { padding: 0; gap: 0; min-height: 100%; }
+.favs .head {
+  min-height: var(--toolbar-h);
+  padding: 0.2rem 0.6rem;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(180deg, var(--bg-chrome-hi), var(--bg-chrome));
+}
+.favs .head h1 {
+  font-size: var(--fs-small);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-dim);
+}
+.favs .rows { padding: 0.3rem 0.5rem 1.5rem; gap: 0; }
+.favs .row {
+  min-height: var(--row-h);
+  padding: 0 0.5rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  font-size: 12.5px;
+}
+.favs .row:nth-child(even) { background: var(--bg-row-alt); }
+.favs .row:hover { background: var(--bg-hover); border-color: transparent; }
+
+/* Selection contract (S5): the marked row is the shared selection token, and
+   the row area does not answer with the browser's native text highlight. */
+.favs .row { user-select: none; }
+.favs .row.selected { background: var(--bg-selected); color: var(--text); }
+.favs .row.selected .name { color: var(--text); }
+
+/* A favourite whose file left the library shows its full path: one line, the
+   way every row of this list already reads. */
+.favs .row .name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Two groups, never a fused list (S5): the heading is the dim label band the
+   panels already use, drawn only when both origins have entries. */
+.favs .group {
+  margin: 0.55rem 0.55rem 0.15rem;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-dim);
+}
+.favs .group:first-child { margin-top: 0.3rem; }
+
+.saved-note { color: var(--accent); margin: 0; font-size: 0.85rem; padding: 0.2rem 0.55rem; }

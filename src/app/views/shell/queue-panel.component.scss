@@ -1,0 +1,521 @@
+@use 'mixins' as *;
+
+.queue {
+  width: 15rem;
+  flex: none;
+  border-left: 1px solid var(--border);
+  background: linear-gradient(180deg, var(--bg-panel), var(--bg-app));
+  padding: 0.6rem 0.55rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  height: 100%;
+  min-height: 0;
+  /* The panel keeps its full height in every state: only the lists scroll. */
+  overflow: hidden;
+  user-select: none;
+}
+
+.queue > section {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.queue .now {
+  flex: none;
+}
+
+.queue .upnext {
+  flex: 1;
+  min-height: 0;
+}
+
+/* Only the rows scroll, so the cover and titles never move. */
+.upnext-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0 -0.15rem;
+  padding: 0 0.15rem;
+}
+
+.queue h2 {
+  margin: 0 0 0.3rem;
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--text-muted);
+}
+
+.now .title {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  @include ellipsis;
+}
+
+.now .muted {
+  margin: 0.1rem 0 0;
+  font-size: var(--fs-small);
+  color: var(--text-dim);
+}
+
+.track-info {
+  margin: 0.5rem 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.track-info div {
+  display: flex;
+  gap: 0.4rem;
+  font-size: var(--fs-small);
+}
+
+.track-info dt {
+  width: 3.6rem;
+  flex: none;
+  color: var(--text-muted);
+}
+
+.track-info dd {
+  margin: 0;
+  color: var(--text-dim);
+  @include ellipsis;
+}
+
+.upnext .row {
+  display: grid;
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  grid-template-columns: 1.3rem 26px minmax(0, 1fr) auto;
+  gap: 0.35rem;
+  align-items: center;
+  /* The pitch the queue window works from (`ROW_PITCH` in the component): rows
+     outside the window are reserved as spacer height at exactly this step, so
+     the scrollbar keeps representing the full queue without measuring a row. */
+  height: 28px;
+  padding: 0 0.3rem;
+  font-size: 12px;
+}
+
+.upnext .row:hover {
+  background: var(--bg-hover);
+}
+
+.upnext .row.played {
+  color: var(--text-muted);
+}
+
+.upnext .row.played .row-cover {
+  opacity: 0.72;
+}
+
+.upnext .row.playing {
+  background: var(--bg-active);
+  @include selected-bar(var(--accent));
+  color: var(--accent-strong);
+}
+
+.upnext .row-cover {
+  width: 22px;
+  height: 22px;
+  object-fit: cover;
+  border-radius: 2px;
+  border: 1px solid var(--border);
+  background: var(--bg-chrome);
+}
+
+.upnext .row-cover.placeholder {
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+  font-size: 10px;
+}
+
+.upnext .num {
+  color: var(--text-muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.upnext .name {
+  @include ellipsis;
+}
+
+.muted {
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+}
+
+@media (max-width: 1100px) {
+  .queue {
+    display: none;
+  }
+}
+
+.np-cover {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  margin-bottom: 0.45rem;
+  background: var(--bg-chrome);
+  /* The previous artwork stays on screen while the next one loads: replacing
+     it with a placeholder made the panel flash on every prev/next. */
+  transition: opacity var(--dur-fast) var(--ease);
+}
+
+.np-cover.loading {
+  opacity: 0.55;
+}
+
+/* Tabbed right panel (queue / info / lyrics / artwork) */
+.queue {
+  width: 16rem;
+  padding: 0.4rem 0.55rem 1rem;
+}
+
+.panel-tabs {
+  display: flex;
+  gap: 2px;
+  margin-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.3rem;
+}
+
+.panel-tabs button {
+  width: 26px;
+  height: 22px;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1;
+}
+
+.panel-tabs button:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.panel-tabs button.on {
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+  color: var(--accent-strong);
+}
+
+.queue .title {
+  margin: 0.3rem 0 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  @include ellipsis;
+}
+
+.queue .muted {
+  margin: 0.1rem 0 0.5rem;
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+}
+
+.queue .empty {
+  margin-top: 1rem;
+  text-align: center;
+}
+
+.track-info dt {
+  width: 4.2rem;
+}
+
+.lyrics-section {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.lyr-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  flex: none;
+}
+
+.lyr-head h2 {
+  margin: 0;
+  @include ellipsis;
+}
+
+.lyr-actions {
+  /* One attached strip (S2): the buttons size to their label instead of
+     splitting the row, so "Buscar online" is never broken in two lines. The
+     clip is a failsafe for a longer translation, not the normal case. */
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  gap: 0.3rem;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.lyr-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-width: 0;
+  height: 22px;
+  padding: 0 0.4rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 11px;
+}
+
+.lyr-actions .lbl {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lyr-actions button:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.lyr-sync {
+  flex: 1;
+  min-height: 0;
+  margin-top: 0.4rem;
+  overflow-y: auto;
+  padding-right: 0.2rem;
+  scrollbar-width: thin;
+}
+
+.lyr-line {
+  margin: 0;
+  padding: 0.12rem 0.25rem;
+  border-radius: var(--radius);
+  color: var(--text-muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+  transition: color var(--dur-xs) var(--ease);
+}
+
+.lyr-line:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.lyr-line.on {
+  color: var(--accent-strong);
+  font-weight: 600;
+}
+
+.lyr-source {
+  flex: none;
+  margin: 0.35rem 0 0;
+  color: var(--text-muted);
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.lyr-note {
+  flex: none;
+  margin: 0.25rem 0 0;
+  color: var(--text-dim);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.lyrics {
+  margin: 0.4rem 0 0;
+  padding-right: 0.3rem;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text-dim);
+}
+
+.cover-section {
+  display: flex;
+  flex-direction: column;
+}
+
+.big-cover {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-chrome);
+}
+
+.big-cover.placeholder {
+  display: grid;
+  place-items: center;
+  font-size: 2rem;
+  color: var(--text-muted);
+}
+
+.upnext-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  flex: none;
+}
+
+.upnext-title {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.upnext-title h2 {
+  margin: 0;
+  flex: 1;
+  white-space: nowrap;
+}
+
+.upnext-title .numbering {
+  height: 18px;
+  min-height: 18px;
+  padding: 0 0.35rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.upnext-title .numbering[aria-pressed='true'] {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.sort-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sort-tools select {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.sort-tools select {
+  min-height: 20px;
+  padding: 0 0.2rem;
+  font-size: 10.5px;
+  line-height: 1.1;
+}
+
+.sort-tools button {
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  padding: 0;
+  font-size: 10px;
+}
+
+.cover-fetch {
+  margin-top: 0.35rem;
+  height: 24px;
+  font-size: 11px;
+}
+
+:host(.docked-left) .queue {
+  border-left: 0;
+  border-right: 1px solid var(--border);
+}
+
+/* Bookmarks tab: saved positions per track */
+.bookmarks-section {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.bookmarks-section h2 {
+  margin: 0 0 0.35rem;
+}
+
+.bm-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.bm-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.3rem;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+}
+
+.bm-row:hover {
+  background: var(--bg-hover);
+}
+
+.bm-play {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  height: 26px;
+  padding: 0 0.3rem;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.bm-title {
+  flex: 1;
+  @include ellipsis;
+}
+
+.bm-pos {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+}
+
+.bm-del {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0.3rem;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.bm-del:hover {
+  color: var(--danger);
+}

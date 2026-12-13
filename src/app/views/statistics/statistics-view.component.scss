@@ -1,0 +1,166 @@
+@use 'mixins' as *;
+
+.stats {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 0 1.5rem;
+  background: var(--bg-content);
+}
+
+.stats .bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: var(--toolbar-h);
+  padding: 0.2rem 0.6rem;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(180deg, var(--bg-chrome-hi), var(--bg-chrome));
+}
+
+.stats .bar h1 {
+  margin: 0;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-dim);
+}
+
+.stats .grow {
+  flex: 1;
+}
+
+.stats .bar .danger {
+  color: var(--danger);
+}
+
+.summary {
+  display: flex;
+  gap: 0.8rem;
+  padding: 0 0.9rem;
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 9rem;
+  padding: 0.5rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-panel);
+}
+
+.kpi-value {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--accent-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi-label {
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr));
+  gap: 0.8rem;
+  padding: 0 0.9rem;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
+  min-width: 0;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-panel);
+}
+
+.card h2 {
+  margin: 0 0 0.3rem;
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-muted);
+}
+
+.card .row {
+  display: grid;
+  grid-template-columns: 1.4rem minmax(0, 1.6fr) minmax(0, 1fr) auto;
+  gap: 0.45rem;
+  align-items: baseline;
+  padding: 0.12rem 0.2rem;
+  border-radius: var(--radius);
+  font-size: 12px;
+}
+
+.card .row:hover {
+  background: var(--bg-hover);
+}
+
+.pos {
+  color: var(--text-muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.name,
+.detail {
+  @include ellipsis;
+}
+
+.name {
+  color: var(--text);
+}
+
+.detail {
+  color: var(--text-muted);
+  font-size: 11.5px;
+}
+
+.plays {
+  color: var(--accent-strong);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.recent {
+  margin: 0 0.9rem;
+}
+
+.recent .row {
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) auto;
+}
+
+.when {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.muted {
+  margin: 0.2rem;
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+}
+
+.problem {
+  margin: 0;
+  padding: 0.3rem 0.9rem;
+  color: var(--danger);
+  font-size: var(--fs-small);
+}

@@ -1,0 +1,6 @@
+# Build output, never committed: staged binary/icons, flatpak-builder state,
+# the exported OSTree repo and the single-file bundle.
+stage/
+build-dir/
+out/
+.flatpak-builder/

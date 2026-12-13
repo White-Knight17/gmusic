@@ -1,0 +1,42 @@
+<section class="connect">
+  <h1>{{ i18n.t('connect.title') }}</h1>
+  <p class="hint">
+    Point at a local Subsonic-compatible server — Navidrome, Ampache, Gonic or
+    any OpenSubsonic endpoint.
+  </p>
+
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    <label>
+      <span>{{ i18n.t('connect.url') }}</span>
+      <input
+        formControlName="serverUrl"
+        type="url"
+        name="server-url"
+        placeholder="http://navidrome.example.com:4533"
+        autocomplete="off"
+        spellcheck="false"
+      />
+    </label>
+
+    <label>
+      <span>{{ i18n.t('connect.user') }}</span>
+      <input formControlName="user" type="text" name="username" autocomplete="username" />
+    </label>
+
+    <label>
+      <span>{{ i18n.t('connect.password') }}</span>
+      <input formControlName="password" type="password" name="password" autocomplete="current-password" />
+    </label>
+
+    @if (savedConfig.error(); as err) {
+      <p class="problem">Could not read your saved config: {{ err }}</p>
+    }
+    @if (problem(); as m) {
+      <p class="problem" role="alert">Connect failed: {{ m }}</p>
+    }
+
+    <button type="submit" [disabled]="submitting()">
+      {{ submitting() ? i18n.t('common.loading') : i18n.t('nav.connect') }}
+    </button>
+  </form>
+</section>

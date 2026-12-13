@@ -1,0 +1,84 @@
+<section class="podcasts">
+  <header class="head">
+    <h1>{{ i18n.t('podcasts.title') }}</h1>
+    <button type="button" (click)="refresh()" [disabled]="busy()">
+      {{ busy() ? i18n.t('common.loading') : i18n.t('common.refresh') }}
+    </button>
+    <button type="button" (click)="importOpml()" [disabled]="fileBusy()">
+      {{ i18n.t('podcasts.importOpml') }}
+    </button>
+    <button type="button" (click)="exportOpml()" [disabled]="fileBusy()">
+      {{ i18n.t('podcasts.exportOpml') }}
+    </button>
+  </header>
+
+  @if (problem(); as e) {
+    <p class="problem" role="alert">{{ e }}</p>
+  }
+  @if (note(); as n) {
+    <p class="saved-note">{{ n }}</p>
+  }
+
+  <div class="add-feed">
+    <input [placeholder]="i18n.t('podcasts.name')" [value]="newName()" (input)="newName.set($any($event.target).value)" />
+    <input [placeholder]="i18n.t('podcasts.feedUrl')" [value]="newUrl()" (input)="newUrl.set($any($event.target).value)" />
+    <button type="button" (click)="addFeed()" [disabled]="busy() || !newUrl().trim()">{{ i18n.t('podcasts.addFeed') }}</button>
+  </div>
+
+  @if (feeds().length) {
+    <h2 class="sub">{{ i18n.t('podcasts.feeds') }}</h2>
+    <div class="rows">
+      @for (f of feeds(); track f.id) {
+        <div class="row feed">
+          <span><app-icon name="radio" [size]="13" /> {{ f.name }}</span>
+          <span class="muted url">{{ f.url }}</span>
+          <button type="button" class="del" (click)="removeFeed(f.id)"><app-icon name="x" [size]="12" /></button>
+        </div>
+      }
+    </div>
+  }
+
+  <h2 class="sub">{{ i18n.t('podcasts.episodes') }}</h2>
+  <div class="rows">
+    @for (ep of episodes(); track ep.url) {
+      <div class="row episode" [class.selected]="selected().has(ep.url)"
+        (click)="onRowClick($event, ep)" (contextmenu)="openMenu($event, ep)">
+        @if (ep.image) {
+          <img class="art" [src]="ep.image" alt="" loading="lazy" />
+        } @else {
+          <span class="art placeholder"><app-icon name="mic" [size]="18" /></span>
+        }
+        <button type="button" class="play">
+          <span class="name">{{ ep.title }}</span>
+          <span class="muted">
+            {{ ep.feed_name }}
+            @if (resumeLabel(ep); as at) {
+              <span class="resume">· {{ i18n.t('podcasts.resumeAt', { at }) }}</span>
+            }
+            @if (cached()[ep.url]) {
+              <span class="offline">· {{ i18n.t('podcasts.cached') }}</span>
+            }
+          </span>
+        </button>
+        @if (cached()[ep.url]) {
+          <button type="button" class="act" (click)="$event.stopPropagation(); playCached(ep)" [title]="i18n.t('podcasts.playCached')" aria-label="Play cached {{ ep.title }}"><app-icon name="play" [size]="12" [fill]="true" /><app-icon name="download" [size]="11" /></button>
+        } @else {
+          <button type="button" class="act" (click)="$event.stopPropagation(); cache(ep)" [title]="i18n.t('podcasts.download')" aria-label="Download {{ ep.title }}"><app-icon name="download" [size]="12" /></button>
+        }
+      </div>
+    } @empty {
+      <p class="muted">{{ i18n.t('podcasts.empty') }}</p>
+    }
+  </div>
+
+  @if (menu(); as m) {
+    <div class="ctx-menu" role="menu" appCtxClamp [anchor]="m" [style.left.px]="m.x" [style.top.px]="m.y"
+      (click)="$event.stopPropagation()">
+      <button type="button" role="menuitem" (click)="menuPlay()"><app-icon name="play" [size]="12" [fill]="true" /> {{ i18n.t('local.play') }}</button>
+      @if (m.ep && cached()[m.ep.url]) {
+        <button type="button" role="menuitem" (click)="menuPlayCached()"><app-icon name="play" [size]="12" /> {{ i18n.t('podcasts.playCached') }}</button>
+      }
+      <button type="button" role="menuitem" (click)="menuDownloadSelection()"><app-icon name="download" [size]="12" /> {{ i18n.t('podcasts.downloadSelection') }}</button>
+    </div>
+  }
+</section>

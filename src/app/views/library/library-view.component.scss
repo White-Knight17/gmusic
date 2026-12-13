@@ -1,0 +1,109 @@
+.library {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--bg-content);
+}
+
+/* Toolbar */
+
+
+
+/* Artist list */
+.library .artist-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.3rem 0.5rem 1.5rem;
+}
+
+.library .artist-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  height: var(--row-h);
+  padding: 0 0.5rem;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-dim);
+  text-align: left;
+  font-size: 12.5px;
+}
+
+.library .artist-row:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+/* Search results */
+.library .results {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.4rem 0.6rem 1.5rem;
+}
+
+.library .results h2 {
+  margin: 0.6rem 0 0.2rem;
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-muted);
+}
+
+.library .row {
+  display: block;
+  width: 100%;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  font-size: 12.5px;
+}
+
+.library button.row:hover {
+  background: var(--bg-hover);
+}
+
+.library .row.static {
+  color: var(--text-dim);
+  cursor: default;
+}
+
+/* Selection contract (S5): song rows of the results carry the shared tokens. */
+.library .results .row.song {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  user-select: none;
+  cursor: pointer;
+}
+.library .results .row.song .name { color: var(--text); }
+.library .results .row.song.selected,
+.library .results .row.song.selected:hover {
+  background: var(--bg-selected);
+  color: var(--text);
+}
+
+.library .muted {
+  color: var(--text-muted);
+}
+
+.library .problem {
+  margin: 0;
+  padding: 0.3rem 0.7rem;
+  color: var(--danger);
+  font-size: var(--fs-small);
+}
+
+.library .empty {
+  grid-column: 1 / -1;
+  padding: 0.6rem;
+}

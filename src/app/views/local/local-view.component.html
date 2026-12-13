@@ -1,0 +1,928 @@
+<section class="local">
+  <app-collection-header
+    [title]="i18n.t('local.title')"
+    [filter]="filter()"
+    [placeholder]="i18n.t('local.filter')"
+    (filterChange)="setFilter($event)"
+    (clear)="setFilter('')">
+    <span class="view-toggle slanted" role="group" [attr.aria-label]="i18n.t('view.list')"
+      [class.seg1]="viewMode() === 'artists'" [class.seg2]="viewMode() === 'albumTracks'">
+        <button type="button" [class.on]="viewMode() === 'list'" (click)="setViewMode('list')"
+          [title]="i18n.t('view.list')" [attr.aria-label]="i18n.t('view.list')" [attr.aria-pressed]="viewMode() === 'list'"
+          data-view="list"><app-icon name="music" [size]="15" /></button>
+        <button type="button" [class.on]="viewMode() === 'artists'" (click)="setViewMode('artists')"
+          [title]="i18n.t('view.artists')" [attr.aria-label]="i18n.t('view.artists')" [attr.aria-pressed]="viewMode() === 'artists'"
+          data-view="artists"><app-icon name="list" [size]="15" /></button>
+        <button type="button" [class.on]="viewMode() === 'albumTracks'" (click)="setViewMode('albumTracks')"
+          [title]="i18n.t('view.albumTracks')" [attr.aria-label]="i18n.t('view.albumTracks')" [attr.aria-pressed]="viewMode() === 'albumTracks'"
+          data-view="albumTracks"><app-icon name="disc" [size]="15" /></button>
+      </span>
+      <div class="pm-wrap">
+        <button type="button" class="pick pm-btn" (click)="togglePanelMenu()"
+          [class.on]="panelMenu()" [attr.aria-expanded]="panelMenu()"
+          [title]="i18n.t('panel.menu')" [attr.aria-label]="i18n.t('panel.menu')"><app-icon name="more-vertical" [size]="15" /></button>
+        @if (panelMenu()) {
+          <div class="pm-backdrop" (click)="panelMenu.set(false)"></div>
+          <div class="panel-menu" role="menu" (click)="$event.stopPropagation()">
+
+            @if (viewMode() === 'artists' || viewMode() === 'albumTracks') {
+              <section class="pm-group">
+                <div class="pm-title">{{ i18n.t('panel.sortCovers') }}</div>
+                <div class="pm-row">
+                  <button type="button" class="pm-chip" [class.on]="coverSort() === 'artist'"
+                    (click)="setCoverSort('artist')">{{ i18n.t('col.artist') }}</button>
+                  <button type="button" class="pm-chip" [class.on]="coverSort() === 'album'"
+                    (click)="setCoverSort('album')">{{ i18n.t('col.album') }}</button>
+                  <button type="button" class="pm-chip" [class.on]="coverSort() === 'year'"
+                    (click)="setCoverSort('year')">{{ i18n.t('local.col.year') }}</button>
+                </div>
+              </section>
+              <section class="pm-group">
+                <div class="pm-title">{{ i18n.t('panel.coverClick') }}</div>
+                <div class="pm-row">
+                  <button type="button" class="pm-chip" [class.on]="coverClick() === 'mark'"
+                    (click)="setCoverClick('mark')">{{ i18n.t('panel.coverClick.mark') }}</button>
+                  <button type="button" class="pm-chip" [class.on]="coverClick() === 'play'"
+                    (click)="setCoverClick('play')">{{ i18n.t('panel.coverClick.play') }}</button>
+                </div>
+              </section>
+            }
+
+            @if (viewMode() === 'list') {
+              <section class="pm-group">
+                <div class="pm-title">{{ i18n.t('local.sortBy') }}</div>
+                <div class="pm-row">
+                  @for (k of sortKeys; track k) {
+                    <button type="button" class="pm-chip" [class.on]="sortKey() === k"
+                      (click)="sort(k)">{{ i18n.t('col.' + k) }}</button>
+                  }
+                  <button type="button" class="pm-chip" [class.on]="!sortAsc()"
+                    (click)="sortAsc.update((v) => !v)"
+                    [title]="i18n.t('local.sortDir')">{{ sortAsc() ? '↑' : '↓' }}</button>
+                </div>
+              </section>
+              <section class="pm-group">
+                <div class="pm-title">{{ i18n.t('local.groupBy') }}</div>
+                <div class="pm-row">
+                  @for (g of groupOptions; track g.value) {
+                    <button type="button" class="pm-chip" [class.on]="groupBy() === g.value"
+                      (click)="setGroupBy(g.value)">{{ i18n.t(g.key) }}</button>
+                  }
+                </div>
+              </section>
+            }
+
+            @if (viewMode() === 'list') {
+              <section class="pm-group">
+                <div class="pm-title">{{ i18n.t('view.density') }}</div>
+                <div class="pm-row">
+                  <button type="button" class="pm-chip" [class.on]="density() === 'compact'"
+                    (click)="setDensity('compact')">{{ i18n.t('view.compact') }}</button>
+                  <button type="button" class="pm-chip" [class.on]="density() === 'comfortable'"
+                    (click)="setDensity('comfortable')">{{ i18n.t('view.comfortable') }}</button>
+                </div>
+              </section>
+            }
+
+            @if (viewMode() === 'artists' || viewMode() === 'albumTracks') {
+              <section class="pm-group">
+                <div class="pm-title">{{ i18n.t('panel.artSize') }}</div>
+                <div class="pm-row">
+                  @for (size of artSizes; track size) {
+                    <button type="button" class="pm-chip" [class.on]="artSize() === size"
+                      (click)="setArtSize(size)">{{ i18n.t('panel.' + size) }}</button>
+                  }
+                </div>
+              </section>
+            }
+
+            @if (viewMode() === 'list') {
+              <section class="pm-group">
+                <div class="pm-title">{{ i18n.t('menu.columns') }}</div>
+                <label class="pm-check"><input type="checkbox" [checked]="showFile()" (change)="toggleColumn('file')" /> {{ i18n.t('local.col.file') }}</label>
+                <label class="pm-check"><input type="checkbox" [checked]="showYear()" (change)="toggleColumn('year')" /> {{ i18n.t('local.col.year') }}</label>
+                <label class="pm-check"><input type="checkbox" [checked]="showGenre()" (change)="toggleColumn('genre')" /> {{ i18n.t('local.col.genre') }}</label>
+                <label class="pm-check"><input type="checkbox" [checked]="showArt()" (change)="toggleColumn('art')" /> {{ i18n.t('local.col.art') }}</label>
+                <label class="pm-check"><input type="checkbox" [checked]="showFilters()" (change)="toggleFilters()" /> {{ i18n.t('view.columnFilters') }}</label>
+                <label class="pm-check"><input type="checkbox" [checked]="browser()" (change)="toggleBrowser()" /> {{ i18n.t('browser.title') }}</label>
+              </section>
+            }
+
+            <section class="pm-group">
+              <div class="pm-title">{{ i18n.t('views.apply') }}</div>
+              <div class="pm-row">
+                <select class="pick view-select" [value]="activeView()"
+                  (change)="applyView($any($event.target).value)" [attr.aria-label]="i18n.t('views.apply')">
+                  <option value="">{{ i18n.t('views.apply') }}…</option>
+                  @for (v of savedViews(); track v.name) {
+                    <option [value]="v.name">{{ v.name }}</option>
+                  }
+                </select>
+                <button type="button" class="pm-chip" (click)="saveView()" [title]="i18n.t('views.save')"><app-icon name="plus" [size]="13" /></button>
+                @if (activeView()) {
+                  <button type="button" class="pm-chip" (click)="openViewInTab()"
+                    [title]="i18n.t('views.openTab')" [attr.aria-label]="i18n.t('views.openTab')">
+                    <app-icon name="panel-right" [size]="13" />
+                  </button>
+                  <button type="button" class="pm-chip" (click)="deleteView()" [title]="i18n.t('views.delete')"><app-icon name="x" [size]="13" /></button>
+                }
+              </div>
+            </section>
+
+            <section class="pm-group">
+              <div class="pm-title">{{ i18n.t('menu.library') }}</div>
+              <div class="pm-row">
+                <button type="button" class="pm-chip" (click)="rescan(); panelMenu.set(false)">
+                  {{ i18n.t('common.rescan') }}
+                </button>
+                <button type="button" class="pm-chip" (click)="chooseFolder(); panelMenu.set(false)">
+                  {{ i18n.t(folder() ? 'common.changeFolder' : 'common.chooseFolder') }}
+                </button>
+                <button type="button" class="pm-chip" (click)="findDuplicates(); panelMenu.set(false)"
+                  [disabled]="findingDuplicates()">
+                  {{ i18n.t(findingDuplicates() ? 'common.checking' : 'common.duplicates') }}
+                </button>
+              </div>
+            </section>
+          </div>
+        }
+      </div>
+  </app-collection-header>
+
+  @if (filter().trim()) {
+    <p class="filter-note">{{ sorted().length }} of {{ tracks().length }} tracks</p>
+  }
+
+  @if (coverNote(); as note) {
+    <p class="filter-note" role="status">
+      {{ note.text }}
+      @for (failure of note.failed; track failure) {
+        <span class="problem"> · {{ failure }}</span>
+      }
+    </p>
+  }
+
+  @if (sendNote(); as sent) {
+    <p class="filter-note send-note" role="status">{{ sent }}</p>
+  }
+
+  @if (filter().trim() && viewMode() === 'list') {
+    <div class="smart-save">
+      <input
+        type="text"
+        [placeholder]="i18n.t('local.saveSmartPlaceholder')"
+        [value]="smartName()"
+        (input)="smartName.set($any($event.target).value)"
+        name="smart-name"
+      />
+      <button type="button" class="add-rule" (click)="addRule()" [title]="i18n.t('local.addRule')">+ {{ i18n.t('local.addRule') }}</button>
+      <button type="button" (click)="saveSmartPlaylist()">
+        {{ i18n.t(editingSmartId() ? 'local.updateSmart' : 'local.saveSmart') }}
+      </button>
+      @if (editingSmartId()) {
+        <button type="button" class="cancel-edit" (click)="cancelSmartEdit()">{{ i18n.t('local.cancelEdit') }}</button>
+      }
+      @if (smartSaved()) {
+        <span class="saved-note">{{ i18n.t('local.saved') }}</span>
+      }
+    </div>
+
+    @for (rule of draftRules(); track $index; let i = $index) {
+      <div class="smart-rule">
+        <select [value]="rule.field" (change)="updateRule(i, { field: $any($event.target).value })"
+          [attr.aria-label]="i18n.t('local.rule.field')">
+          <option value="genre">genre</option>
+          <option value="artist">artist</option>
+          <option value="album">album</option>
+          <option value="album_artist">album artist</option>
+          <option value="year">year</option>
+          <option value="track">track #</option>
+          <option value="rating">rating</option>
+          <option value="title">title</option>
+        </select>
+        <select [value]="rule.op" (change)="updateRule(i, { op: $any($event.target).value })"
+          [attr.aria-label]="i18n.t('local.rule.op')">
+          <option value="contains">contains</option>
+          <option value="equals">equals</option>
+          <option value="gte">≥</option>
+          <option value="lte">≤</option>
+        </select>
+        <input
+          type="text"
+          [placeholder]="i18n.t('local.rule.value')"
+          [value]="rule.value"
+          (input)="updateRule(i, { value: $any($event.target).value })"
+          class="rule-value"
+          [attr.aria-label]="'Rule ' + (i + 1) + ' value'"
+        />
+        <button type="button" class="del" (click)="removeRule(i)" [title]="i18n.t('local.rule.remove')" [attr.aria-label]="i18n.t('local.rule.remove')"><app-icon name="x" [size]="12" /></button>
+      </div>
+    }
+  }
+
+  @if (bulkCount() > 1 && !bulkEditing()) {
+    <div class="bulk-bar">
+      <span>{{ bulkCount() }} selected</span>
+      <button type="button" (click)="startBulkEdit()">Bulk edit tags</button>
+      <button type="button" (click)="openPlaylistPicker()">{{ i18n.t('playlists.addTo') }}…</button>
+      @if (playlistNote(); as note) {
+        <span class="saved-note">{{ note }}</span>
+      }
+      <select class="pick convert-format" [value]="convertFormat()"
+        (change)="convertFormat.set($any($event.target).value)"
+        [attr.aria-label]="i18n.t('convert.format')">
+        @for (format of convertFormats; track format) {
+          <option [value]="format">{{ format }}</option>
+        }
+      </select>
+      <button type="button" (click)="convertSelection()" [disabled]="converting()">
+        {{ i18n.t(converting() ? 'common.loading' : 'convert.action') }}
+      </button>
+      @if (convertNote(); as note) {
+        <span class="saved-note">{{ note }}</span>
+      }
+      <button type="button" (click)="selectAllVisible()">Select all visible</button>
+      <button type="button" (click)="clearSelection()">Clear</button>
+    </div>
+  }
+
+  @if (playlistPicker()) {
+    <app-playlist-picker
+      [playlists]="pickerLists()"
+      [count]="pendingRefs().length"
+      (choose)="addSelectionToPlaylist($event)"
+      (create)="createPlaylistFromSelection($event)"
+      (cancel)="playlistPicker.set(false)" />
+  }
+
+  @if (editing() || bulkEditing()) {
+    <div class="modal-backdrop" aria-hidden="true"></div>
+    <form class="tag-editor" role="dialog" aria-modal="true" (submit)="saveEdit(); $event.preventDefault()">
+      <header class="te-head">
+        <h2>
+          @if (bulkEditing()) {
+            {{ i18n.t('local.bulkEdit') }} — {{ bulkCount() }} {{ i18n.t('at.tracks') }}
+          } @else if (editing(); as track) {
+            {{ track.title }}
+          }
+        </h2>
+      </header>
+
+      @if (!bulkEditing()) {
+        <nav class="te-tabs" role="tablist">
+          <button type="button" role="tab" [class.on]="tagTab() === 'properties'"
+            [attr.aria-selected]="tagTab() === 'properties'"
+            (click)="tagTab.set('properties')">{{ i18n.t('tags.properties') }}</button>
+          <button type="button" role="tab" [class.on]="tagTab() === 'tags'"
+            [attr.aria-selected]="tagTab() === 'tags'"
+            (click)="tagTab.set('tags')">{{ i18n.t('tags.tags') }}</button>
+          <button type="button" role="tab" [class.on]="tagTab() === 'sorting'"
+            [attr.aria-selected]="tagTab() === 'sorting'"
+            (click)="tagTab.set('sorting')">{{ i18n.t('tags.sorting') }}</button>
+          <button type="button" role="tab" [class.on]="tagTab() === 'artwork'"
+            [attr.aria-selected]="tagTab() === 'artwork'"
+            (click)="tagTab.set('artwork')">{{ i18n.t('tags.artwork') }}</button>
+          <button type="button" role="tab" [class.on]="tagTab() === 'settings'"
+            [attr.aria-selected]="tagTab() === 'settings'"
+            (click)="tagTab.set('settings')">{{ i18n.t('tags.settings') }}</button>
+        </nav>
+      }
+
+      <div class="te-body">
+        @if (tagTab() === 'settings' && !bulkEditing()) {
+          <section class="te-settings">
+            <div class="te-settings-head">
+              <span>{{ i18n.t('tags.visibleFields') }}</span>
+              <button type="button" [disabled]="tagFields.hidden().length === 0"
+                (click)="tagFields.showAll()">{{ i18n.t('tags.showAll') }}</button>
+            </div>
+            <p class="te-hint">{{ i18n.t('tags.fieldsHint') }}</p>
+            <ul class="te-field-list">
+              @for (entry of tagFieldList; track entry.field) {
+                <li>
+                  <label>
+                    <input type="checkbox" [attr.data-field]="entry.field"
+                      [checked]="tagFields.visible(entry.field)"
+                      (change)="tagFields.setVisible(entry.field, $any($event.target).checked)" />
+                    <span>{{ i18n.t(entry.label) }}</span>
+                  </label>
+                </li>
+              }
+            </ul>
+          </section>
+        } @else if (tagTab() === 'tags' && !bulkEditing()) {
+          <section class="te-tags">
+            <p class="te-hint">{{ i18n.t('tags.customHint') }}</p>
+            <ul class="te-item-list">
+              @for (row of tagItems(); track $index) {
+                <li>
+                  @if (row.fresh) {
+                    <input class="te-item-new" [value]="row.name"
+                      [placeholder]="i18n.t('tags.tagName')"
+                      [attr.name]="'tag-name-' + $index"
+                      (input)="setTagItem($index, 'name', $any($event.target).value)" />
+                  } @else {
+                    <span class="te-item-name">{{ row.name }}</span>
+                  }
+                  <input [value]="row.value" [attr.name]="'tag-value-' + $index"
+                    [attr.aria-label]="row.name || i18n.t('tags.tagName')"
+                    (input)="setTagItem($index, 'value', $any($event.target).value)" />
+                  <button type="button" class="te-item-remove"
+                    [attr.data-act]="'tag-remove-' + $index"
+                    [attr.aria-label]="i18n.t('tags.removeTag') + ' ' + row.name"
+                    (click)="removeTagItem($index)">{{ i18n.t('tags.removeTag') }}</button>
+                </li>
+              }
+            </ul>
+            @if (!tagItems().length) {
+              <p class="te-item-empty">{{ i18n.t('tags.itemsEmpty') }}</p>
+            }
+            <div class="te-item-actions">
+              <button type="button" data-act="tag-add" (click)="addTagItem()">{{ i18n.t('tags.addTag') }}</button>
+            </div>
+            @if (tagItemsNote(); as note) {
+              <p class="te-item-note" role="status">{{ note }}</p>
+            }
+          </section>
+        } @else if (tagTab() === 'sorting' && !bulkEditing()) {
+          <section class="te-sorting">
+            <p class="te-hint">{{ i18n.t('tags.sortHint') }}</p>
+            <div class="te-fields">
+              @for (entry of tagSortList; track entry.field) {
+                <label>
+                  <span>{{ i18n.t(entry.label) }}</span>
+                  <input [name]="entry.input" [value]="sortValue(entry.field)"
+                    [placeholder]="sortHint(entry.field)"
+                    (input)="setSortField(entry.field, $any($event.target).value)" />
+                </label>
+              }
+            </div>
+          </section>
+        } @else if (tagTab() === 'artwork' && !bulkEditing()) {
+          <section class="te-artwork">
+            <div class="te-cover-preview">
+              @if (artworkPreview(); as art) {
+                <img [src]="art" alt="" />
+              } @else {
+                <div class="te-art-empty" aria-hidden="true"><app-icon name="music" [size]="34" /></div>
+                <p class="te-cover-state">{{ i18n.t('cover.none') }}</p>
+              }
+            </div>
+            <div class="te-cover-actions">
+              <button type="button" data-act="cover-fetch" (click)="searchCover()"
+                [disabled]="!!fetchingCover() || savingCover()">
+                {{ i18n.t(fetchingCover() ? 'cover.fetching' : 'cover.fetch') }}
+              </button>
+              <button type="button" data-act="cover-pick" (click)="pickCoverFile()"
+                [disabled]="savingCover()">{{ i18n.t('cover.pick') }}</button>
+              <button type="button" data-act="cover-write-track" (click)="writeCover('track')"
+                [disabled]="!coverCandidate() || savingCover()">{{ i18n.t('cover.writeTrack') }}</button>
+              <button type="button" data-act="cover-write-album" (click)="writeCover('album')"
+                [disabled]="!coverCandidate() || savingCover()">{{ i18n.t('cover.writeAlbum') }}</button>
+              <button type="button" data-act="cover-remove-track" (click)="removeCover('track')"
+                [disabled]="savingCover()">{{ i18n.t('cover.removeTrack') }}</button>
+              <button type="button" data-act="cover-remove-album" (click)="removeCover('album')"
+                [disabled]="savingCover()">{{ i18n.t('cover.removeAlbum') }}</button>
+              @if (coverNote(); as note) {
+                <p class="te-cover-note" role="status">
+                  {{ note.text }}
+                  @for (failure of note.failed; track failure) {
+                    <span class="problem">{{ failure }}</span>
+                  }
+                </p>
+              }
+            </div>
+          </section>
+        } @else {
+        @if (!bulkEditing()) {
+          <aside class="te-art">
+            @if (editCover(); as art) {
+              <img [src]="art" alt="" />
+            } @else {
+              <div class="te-art-empty" aria-hidden="true"><app-icon name="music" [size]="34" /></div>
+            }
+            @if (editing(); as track) {
+              <div class="te-rating">
+                <span class="te-label">{{ i18n.t('tags.trackRating') }}</span>
+                <span class="te-stars">
+                  @for (star of stars; track star) {
+                    <button type="button" class="star" [class.on]="rating(track) >= star"
+                      (click)="setRating(track, star)"
+                      [attr.aria-label]="'Rate ' + star"><app-icon name="star" [size]="14" [fill]="rating(track) >= star" /></button>
+                  }
+                </span>
+              </div>
+            }
+          </aside>
+        }
+
+        <div class="te-fields">
+          @if (tagFields.visible('title')) {
+            <label>
+              <span>{{ i18n.t('tags.title') }}</span>
+              <input [value]="editTitle()" (input)="editTitle.set($any($event.target).value)" name="edit-title" />
+            </label>
+          }
+          @if (tagFields.visible('artist')) {
+            <label>
+              <span>{{ i18n.t('tags.artist') }}</span>
+              <input [value]="editArtist()" (input)="editArtist.set($any($event.target).value)" name="edit-artist" />
+            </label>
+          }
+          @if (tagFields.visible('albumArtist')) {
+            <label>
+              <span>{{ i18n.t('tags.albumArtist') }}</span>
+              <input [value]="editAlbumArtist()" (input)="editAlbumArtist.set($any($event.target).value)" name="edit-album-artist" />
+            </label>
+          }
+          @if (tagFields.visible('album')) {
+            <label>
+              <span>{{ i18n.t('tags.album') }}</span>
+              <input [value]="editAlbum()" (input)="editAlbum.set($any($event.target).value)" name="edit-album" />
+            </label>
+          }
+          @if (tagFields.visible('year')) {
+            <label>
+              <span>{{ i18n.t('tags.year') }}</span>
+              <input type="number" [value]="editYear() ?? ''" (input)="editYear.set($any($event.target).valueAsNumber || null)" name="edit-year" />
+            </label>
+          }
+          @if (tagFields.visible('grouping')) {
+            <label>
+              <span>{{ i18n.t('tags.grouping') }}</span>
+              <input [value]="editGrouping()" (input)="editGrouping.set($any($event.target).value)" name="edit-grouping" />
+            </label>
+          }
+
+          <div class="te-pair">
+            @if (tagFields.visible('track') || tagFields.visible('trackTotal')) {
+              <label class="te-track">
+                <span>{{ i18n.t(tagFields.visible('track') ? 'tags.track' : 'tags.trackTotal') }}</span>
+                @if (tagFields.visible('track')) {
+                  <input type="number" [value]="editTrack() ?? ''" (input)="editTrack.set($any($event.target).valueAsNumber || null)" name="edit-track" />
+                }
+                @if (tagFields.visible('track') && tagFields.visible('trackTotal')) {
+                  <em>{{ i18n.t('tags.of') }}</em>
+                }
+                @if (tagFields.visible('trackTotal')) {
+                  <input type="number" [value]="editTrackTotal() ?? ''" (input)="editTrackTotal.set($any($event.target).valueAsNumber || null)" name="edit-track-total" />
+                }
+              </label>
+            }
+            @if (tagFields.visible('disc') || tagFields.visible('discTotal')) {
+              <label class="te-track">
+                <span>{{ i18n.t(tagFields.visible('disc') ? 'tags.disc' : 'tags.discTotal') }}</span>
+                @if (tagFields.visible('disc')) {
+                  <input type="number" [value]="editDisc() ?? ''" (input)="editDisc.set($any($event.target).valueAsNumber || null)" name="edit-disc" />
+                }
+                @if (tagFields.visible('disc') && tagFields.visible('discTotal')) {
+                  <em>{{ i18n.t('tags.of') }}</em>
+                }
+                @if (tagFields.visible('discTotal')) {
+                  <input type="number" [value]="editDiscTotal() ?? ''" (input)="editDiscTotal.set($any($event.target).valueAsNumber || null)" name="edit-disc-total" />
+                }
+              </label>
+            }
+          </div>
+
+          @if (tagFields.visible('publisher')) {
+            <label>
+              <span>{{ i18n.t('tags.publisher') }}</span>
+              <input [value]="editPublisher()" (input)="editPublisher.set($any($event.target).value)" name="edit-publisher" />
+            </label>
+          }
+          @if (tagFields.visible('composer')) {
+            <label>
+              <span>{{ i18n.t('tags.composer') }}</span>
+              <input [value]="editComposer()" (input)="editComposer.set($any($event.target).value)" name="edit-composer" />
+            </label>
+          }
+          @if (tagFields.visible('conductor')) {
+            <label>
+              <span>{{ i18n.t('tags.conductor') }}</span>
+              <input [value]="editConductor()" (input)="editConductor.set($any($event.target).value)" name="edit-conductor" />
+            </label>
+          }
+          @if (tagFields.visible('genre')) {
+            <label>
+              <span>{{ i18n.t('tags.genre') }}</span>
+              <input [value]="editGenre()" (input)="editGenre.set($any($event.target).value)" name="edit-genre" />
+            </label>
+          }
+          @if (tagFields.visible('comments')) {
+            <label class="te-wide">
+              <span>{{ i18n.t('tags.comments') }}</span>
+              <textarea rows="2" [value]="editComments()" (input)="editComments.set($any($event.target).value)" name="edit-comments"></textarea>
+            </label>
+          }
+        </div>
+        }
+      </div>
+
+      <footer class="te-foot">
+        @if (!bulkEditing()) {
+          <span class="te-step">
+            <button type="button" (click)="stepEdit(-1)" [disabled]="editPosition().index <= 0"
+              [attr.aria-label]="i18n.t('tags.previous')">←</button>
+            <button type="button" (click)="stepEdit(1)"
+              [disabled]="editPosition().index < 0 || editPosition().index >= editPosition().total - 1"
+              [attr.aria-label]="i18n.t('tags.next')">→</button>
+            <span class="muted">{{ editPosition().index + 1 }} / {{ editPosition().total }}</span>
+          </span>
+        }
+        <span class="te-actions">
+          <button type="submit" [disabled]="savingTags()">
+            {{ i18n.t(savingTags() ? 'common.loading' : 'tags.save') }}
+          </button>
+          <button type="button" (click)="cancelEdit()">{{ i18n.t('tags.close') }}</button>
+        </span>
+      </footer>
+    </form>
+  }
+
+  @if (duplicates(); as groups) {
+    <div class="dup-panel">
+      <div class="dup-head">
+        <strong>{{ i18n.t('local.duplicatesGroups', { count: groups.length }) }}</strong>
+        <button type="button" (click)="duplicates.set(null)">{{ i18n.t('local.close') }}</button>
+      </div>
+      @for (group of groups; track $index) {
+        <div class="dup-group">
+          @for (t of group; track t.path) {
+            <div class="dup-row">
+              <span>{{ t.title }}</span>
+              <span class="muted">{{ t.artist ?? '' }}</span>
+              <span class="muted path">{{ t.path }}</span>
+              <button type="button" class="dup-act" (click)="revealTrack(t)" [title]="i18n.t('local.reveal')"
+                aria-label="Open folder for {{ t.title }}"><app-icon name="folder" [size]="14" /></button>
+              <button type="button" class="dup-act del" (click)="trashTrack(t)" [title]="i18n.t('local.trash')"
+                aria-label="Move {{ t.title }} to trash"><app-icon name="trash" [size]="14" /></button>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+
+  @if (problem(); as e) {
+    <p class="problem" role="alert">{{ e }}</p>
+  }
+
+  @if (library.scanProgress(); as progress) {
+    <div class="scan-banner" role="status">
+      <span class="spinner"></span>
+      <span class="scan-text">
+        @if (progress.counting) {
+          {{ i18n.t('local.scanCounting') }}
+          @if (progress.total > 0) {
+            {{ progress.total }}
+          }
+        } @else {
+          {{ i18n.t('local.scanning') }}
+          @if (progress.total > 0) {
+            {{ progress.scanned }} / {{ progress.total }}
+          }
+        }
+      </span>
+      <button type="button" class="scan-cancel" (click)="library.cancelScan()">
+        {{ i18n.t('common.cancel') }}
+      </button>
+    </div>
+  } @else if (loading()) {
+    <p class="muted"><span class="spinner"></span>{{ i18n.t('local.scanning') }}</p>
+  }
+
+  @if (!folder()) {
+    <p class="muted">{{ i18n.t('local.noFolder') }}</p>
+  }
+
+  @if (viewMode() === 'artists') {
+    @if (artistLevel() === 'list') {
+      <div class="artist-list">
+        <button type="button" class="artist-row" (click)="openAllArtists()"
+          (contextmenu)="openArtistMenu($event.clientX, $event.clientY, '*')">
+          <span class="artist-cover placeholder" aria-hidden="true"><app-icon name="music" [size]="13" /></span>
+          <span class="artist-name">{{ i18n.t('at.allArtists') }}</span>
+        </button>
+        @for (artist of artistRows(); track artist.name) {
+          <button type="button" class="artist-row" (click)="openArtist(artist.name)"
+            (contextmenu)="openArtistMenu($event.clientX, $event.clientY, artist.name)">
+            @if (artistCover(artist.name); as art) {
+              <!-- Eager for the same reason as the rail: this view is detached,
+                   not destroyed, and a lazy image never reloads after that. -->
+              <img class="artist-cover" [src]="art" alt="" />
+            } @else {
+              <span class="artist-cover placeholder" aria-hidden="true"><app-icon name="music" [size]="13" /></span>
+            }
+            <span class="artist-name">{{ artist.name }}</span>
+          </button>
+        } @empty {
+          <p class="muted">{{ i18n.t('library.empty') }}</p>
+        }
+      </div>
+    } @else {
+      @if (artistLevel() === 'albums') {
+        <header class="artist-head">
+          <h2>{{ artistTitle() }}</h2>
+        </header>
+        <app-cover-grid
+          [albums]="artistAlbums()"
+          [coverOf]="albumCover"
+          [artSize]="artSize()"
+          [showMeta]="false"
+          [showPlay]="false"
+          [hiddenCount]="0"
+          [emptyText]="i18n.t('at.pickAlbum')"
+          [selectedKeys]="markedAlbumKeys()"
+          (pick)="pickArtistCover($event)"
+          (play)="playCollectionAlbum($event)"
+          (contextMenu)="openAlbumMenu($event)" />
+      } @else {
+        @for (album of artistAlbumBlocks(); track album.key) {
+          <header class="album-head">
+            @if (albumCover(album); as art) {
+              <img [src]="art" alt="" />
+            } @else {
+              <div class="album-cover placeholder" aria-hidden="true"><app-icon name="music" [size]="28" /></div>
+            }
+            <div class="album-meta">
+              <h3>{{ album.title }}</h3>
+              <p class="muted">
+                {{ album.artist }}
+                @if (album.year) { — {{ album.year }} }
+                · {{ album.tracks?.length ?? 0 }} {{ i18n.t('at.tracks') }}
+                · {{ fmtLong(albumDuration({ tracks: album.tracks ?? [] })) }}
+              </p>
+            </div>
+          </header>
+
+          <div class="album-actions">
+            <button type="button" (click)="playCollectionAlbum(album)">
+              <app-icon name="play" [size]="12" [fill]="true" /> {{ i18n.t('album.playAll') }}
+            </button>
+            <button type="button" (click)="shuffleAlbum(album)">{{ i18n.t('album.shuffle') }}</button>
+            <button type="button" class="playlist-select" (click)="openPlaylistPicker(album.tracks ?? [])">
+              {{ i18n.t('playlists.addTo') }}… ▾
+            </button>
+            <button type="button" (click)="enqueueCollectionAlbum(album)">+ {{ i18n.t('local.enqueue') }}</button>
+            @if (!hasEmbeddedCover(album)) {
+              <button type="button" [disabled]="writingCover() === album.key"
+                (click)="writeAlbumCover(album)">
+                <app-icon name="disc" [size]="12" />
+                {{ i18n.t(writingCover() === album.key ? 'cover.writing' : 'cover.write') }}
+              </button>
+            }
+          </div>
+
+          <div class="album-body">
+          @for (group of albumDiscs(album.tracks ?? []); track group.disc) {
+            @if (group.multi) {
+              <h4 class="disc-head">{{ i18n.t('album.disc', { number: group.disc }) }}</h4>
+            }
+          <ol class="album-tracks" data-claims-arrow-keys>
+            @for (track of group.tracks; track track.path) {
+              <li class="album-track" [class.active]="activeRow() === track.path"
+                [class.selected]="selected().has(track.path)"
+                (click)="onAlbumTrackClick($event, album, track, playCollectionTrack.bind(this, { album, track }))"
+                (dblclick)="playAlbumRow(album, track)"
+                (contextmenu)="openCollectionTrackMenu({ track, x: $event.clientX, y: $event.clientY })">
+                <button type="button" class="row-play"
+                  (click)="$event.stopPropagation(); playCollectionTrack({ album, track })"
+                  (keydown.arrowdown)="moveRow($event, 1)" (keydown.arrowup)="moveRow($event, -1)"
+                  [attr.aria-label]="i18n.t('local.play') + ' ' + track.title">
+                  <app-icon name="play" [size]="12" [fill]="true" />
+                </button>
+                <span class="num">{{ track.track ?? '' }}</span>
+                <button type="button" class="track-title"
+                  (keydown.enter)="playCollectionTrack({ album, track })"
+                  (keydown.arrowdown)="moveRow($event, 1)" (keydown.arrowup)="moveRow($event, -1)">
+                  {{ track.title }}
+                </button>
+                <span class="dur muted">{{ fmt(track.duration) }}</span>
+                <span class="row-tools">
+                  <span class="row-stars">
+                    @for (star of stars; track star) {
+                      <button type="button" class="tool" [class.on]="collectionRating(track) >= star"
+                        (click)="setCollectionRating(track, star)" [title]="i18n.t('tags.trackRating') + ' ' + star"
+                        [attr.aria-label]="i18n.t('tags.trackRating') + ' ' + star">
+                        <app-icon name="star" [size]="11" [fill]="collectionRating(track) >= star" />
+                      </button>
+                    }
+                  </span>
+                  <button type="button" class="tool" (click)="addTrackToPlaylist(track)"
+                    [title]="i18n.t('album.addTrack')" [attr.aria-label]="i18n.t('album.addTrack')">＋P</button>
+                  <button type="button" class="tool" (click)="playNextTrack(track)"
+                    [title]="i18n.t('local.playNext')" [attr.aria-label]="i18n.t('local.playNext')">⏭+</button>
+                  <button type="button" class="tool" (click)="enqueueTrack(track)"
+                    [title]="i18n.t('local.enqueue')" [attr.aria-label]="i18n.t('local.enqueue')">+Q</button>
+                </span>
+              </li>
+            }
+          </ol>
+          }
+          </div>
+        } @empty {
+          <p class="muted">{{ i18n.t('at.pickAlbum') }}</p>
+        }
+      }
+    }
+  } @else if (viewMode() === 'albumTracks') {
+    <app-album-tracks-panel
+      [albums]="collectionAlbums()"
+      [coverOf]="albumCover"
+      [artistCoverOf]="artistCover"
+      [artists]="atArtists()"
+      [selectedArtist]="atArtist()"
+      [multiSelectArtists]="true"
+      [selectedArtists]="selectedArtists()"
+      [artSize]="artSize()"
+      [playingPath]="playingPath()"
+      [emptyText]="i18n.t('at.pickAlbum')"
+      [truncatedCount]="atTruncated() ? atAlbums().length - atCap : 0"
+      [display]="atDisplay()"
+      [coverSelectedKeys]="markedAlbumKeys()"
+      (displayChange)="setAtDisplay($event)"
+      (pick)="pickAtPanel($event)"
+      (collapse)="expandedPanelAlbum.set(null)"
+      (open)="expandPanelAlbum($event)"
+      [expandedAlbum]="expandedPanelAlbum()"
+      [showExpanderHeader]="true"
+      (addToPlaylist)="openPlaylistPicker($event.tracks ?? [])"
+      (contextMenu)="openAlbumMenu($event)"
+      (selectArtist)="selectArtist($event)"
+      (play)="playCollectionAlbum($event)"
+      (shuffle)="shuffleAlbum($event)"
+      (addTo)="openPlaylistPicker($event.tracks ?? [])"
+      (enqueue)="enqueueCollectionAlbum($event)"
+      [selectedKeys]="selected()"
+      (playTrack)="playCollectionTrack($event)"
+      (rowSelect)="onBlockRowSelect($event)"
+      (artistMenu)="openArtistMenu($event.x, $event.y, $event.artist)"
+      (artistGesture)="onArtistGesture($event)"
+      (playSelectedArtists)="playSelectedArtistAlbums()"
+      (trackMenu)="openCollectionTrackMenu($event)" />
+  } @else {
+  @if (browser()) {
+    <div class="column-browser">
+      <div class="browser-pane">
+        <div class="pane-title">{{ i18n.t('col.genre') }}</div>
+        <div class="pane-list">
+        <button type="button" class="pane-row" [class.on]="!browserGenre()" (click)="setBrowserField('genre', '')">
+          {{ i18n.t('browser.all') }}
+        </button>
+        @for (item of browserGenres(); track item.value) {
+          <button type="button" class="pane-row" [class.on]="browserGenre() === item.value"
+            (click)="setBrowserField('genre', item.value)">
+            {{ item.value }} <span class="pane-count">{{ item.count }}</span>
+          </button>
+        }
+        </div>
+      </div>
+      <div class="browser-pane">
+        <div class="pane-title">{{ i18n.t('col.artist') }}</div>
+        <div class="pane-list">
+        <button type="button" class="pane-row" [class.on]="!browserArtist()" (click)="setBrowserField('artist', '')">
+          {{ i18n.t('browser.all') }}
+        </button>
+        @for (item of browserArtists(); track item.value) {
+          <button type="button" class="pane-row" [class.on]="browserArtist() === item.value"
+            (click)="setBrowserField('artist', item.value)">
+            {{ item.value }} <span class="pane-count">{{ item.count }}</span>
+          </button>
+        }
+        </div>
+      </div>
+      <div class="browser-pane">
+        <div class="pane-title">{{ i18n.t('col.album') }}</div>
+        <div class="pane-list">
+        <button type="button" class="pane-row" [class.on]="!browserAlbum()" (click)="setBrowserField('album', '')">
+          {{ i18n.t('browser.all') }}
+        </button>
+        @for (item of browserAlbums(); track item.value) {
+          <button type="button" class="pane-row" [class.on]="browserAlbum() === item.value"
+            (click)="setBrowserField('album', item.value)">
+            {{ item.value }} <span class="pane-count">{{ item.count }}</span>
+          </button>
+        }
+        </div>
+      </div>
+      <div class="browser-pane">
+        <div class="pane-title">{{ i18n.t('col.year') }}</div>
+        <div class="pane-list">
+        <button type="button" class="pane-row" [class.on]="!browserYear()" (click)="setBrowserField('year', '')">
+          {{ i18n.t('browser.all') }}
+        </button>
+        @for (item of browserYears(); track item.value) {
+          <button type="button" class="pane-row" [class.on]="browserYear() === item.value"
+            (click)="setBrowserField('year', item.value)">
+            {{ item.value }} <span class="pane-count">{{ item.count }}</span>
+          </button>
+        }
+        </div>
+      </div>
+      <div class="browser-pane">
+        <div class="pane-title">{{ i18n.t('browser.rating') }}</div>
+        <div class="pane-list">
+        <button type="button" class="pane-row" [class.on]="!browserRating()" (click)="setBrowserRating('')">
+          {{ i18n.t('browser.allRatings') }}
+        </button>
+        <button type="button" class="pane-row" [class.on]="browserRating() === 'top'"
+          (click)="setBrowserRating('top')">
+          {{ i18n.t('browser.topRated', { stars: topRatedStars() }) }}
+          <span class="pane-count">{{ browserRatingCounts().top }}</span>
+        </button>
+        <button type="button" class="pane-row" [class.on]="browserRating() === '5'"
+          (click)="setBrowserRating('5')">
+          {{ i18n.t('browser.fiveStars') }}
+          <span class="pane-count">{{ browserRatingCounts().five }}</span>
+        </button>
+        <button type="button" class="pane-row" [class.on]="browserRating() === '0'"
+          (click)="setBrowserRating('0')">
+          {{ i18n.t('browser.unrated') }}
+          <span class="pane-count">{{ browserRatingCounts().unrated }}</span>
+        </button>
+        </div>
+      </div>
+      <button type="button" class="browser-reset" (click)="resetBrowser()" [title]="i18n.t('browser.reset')"><app-icon name="x" [size]="13" /></button>
+    </div>
+  }
+
+  <app-track-table
+    [rows]="tableRows()"
+    (nearEnd)="loadMore()"
+    [config]="tableConfig()"
+    [scrollKey]="tabKey"
+    (keydown)="onRatingKey($event)"
+    (play)="playTrack($event)"
+    (menu)="openMenuAt($event.x, $event.y, $event.track)"
+    (edit)="startEdit($event)"
+    (rate)="setRating($event.track, $event.stars)"
+    (select)="toggleSelect($event)"
+    (shiftClick)="selectRange($event)"
+    (addRange)="selectRange($event, true)"
+    (activate)="activateRow($event)"
+    (toggleRow)="toggleSelect($event)"
+    (sort)="sort($event)"
+    (colFilter)="setColFilter($event.field, $event.value)" />
+
+  @if (viewMode() === 'list' && jumpKeys().length > 1) {
+    <nav class="az-index" aria-label="A-Z">
+      @for (letter of jumpKeys(); track letter) {
+        <button type="button" (click)="jumpTo(letter)" [attr.aria-label]="letter">{{ letter }}</button>
+      }
+    </nav>
+  }
+
+  }
+
+  @if (artistMenu(); as am) {
+    <div class="ctx-menu" role="menu" appCtxClamp [anchor]="am" [style.left.px]="am.x" [style.top.px]="am.y"
+      (click)="$event.stopPropagation()">
+      <button type="button" role="menuitem" (click)="artistPlay()"><app-icon name="play" [size]="12" [fill]="true" /> {{ i18n.t('local.play') }}</button>
+      <button type="button" role="menuitem" (click)="artistShuffle()">{{ i18n.t('album.shuffle') }}</button>
+      <button type="button" role="menuitem" (click)="artistPlayNext()"><app-icon name="skip-forward" [size]="12" /> {{ i18n.t('local.playNext') }}</button>
+      <button type="button" role="menuitem" (click)="artistEnqueue()"><app-icon name="plus" [size]="12" /> {{ i18n.t('local.enqueue') }}</button>
+      <button type="button" role="menuitem" (click)="artistAddToPlaylist()"><app-icon name="list" [size]="12" /> {{ i18n.t('playlists.addTo') }}</button>
+    </div>
+  }
+
+  @if (albumMenu(); as am) {
+    <div class="ctx-menu" role="menu" appCtxClamp [anchor]="am" [style.left.px]="am.x" [style.top.px]="am.y"
+      (click)="$event.stopPropagation()">
+      @if (am.albums.length > 1) {
+        <div class="ctx-title">{{ am.albums.length }} {{ i18n.t('at.albums') }}</div>
+      }
+      <button type="button" role="menuitem" (click)="albumMenuPlay()"><app-icon name="play" [size]="12" [fill]="true" /> {{ i18n.t('album.playNow') }}</button>
+      <button type="button" role="menuitem" (click)="albumMenuPlayNext()"><app-icon name="skip-forward" [size]="12" /> {{ i18n.t('album.queueNext') }}</button>
+      <button type="button" role="menuitem" (click)="albumMenuEnqueue()"><app-icon name="plus" [size]="12" /> {{ i18n.t('album.queueLast') }}</button>
+      <button type="button" role="menuitem" (click)="albumMenuShuffle()">{{ i18n.t('album.queueRandom') }}</button>
+      <button type="button" role="menuitem" (click)="albumMenuAddToPlaylist()"><app-icon name="list" [size]="12" /> {{ i18n.t('playlists.addTo') }}</button>
+      <button type="button" role="menuitem" (click)="albumMenuOpen()"><app-icon name="info" [size]="12" /> {{ i18n.t('library.openAlbum') }}</button>
+      @if (!hasEmbeddedCover(am.clicked)) {
+        <button type="button" role="menuitem" (click)="albumMenuWriteCover()"><app-icon name="disc" [size]="12" /> {{ i18n.t('cover.write') }}</button>
+      }
+    </div>
+  }
+
+  @if (menu(); as m) {
+    <app-track-menu
+      [target]="m"
+      [rating]="collectionRating(m.track)"
+      [canRate]="true"
+      [canFavorite]="true"
+      [anyFavorited]="menuAnyFavorited()"
+      [hasSelection]="menuHasSelection()"
+      [extras]="menuExtras()"
+      (play)="menuPlay()"
+      (playSelection)="menuPlaySelection()"
+      (playNext)="menuPlayNext()"
+      (enqueue)="menuEnqueue()"
+      (favorite)="menuFavorite()"
+      (addToPlaylist)="menuAddToPlaylist()"
+      (edit)="menuEdit()"
+      (reveal)="menuReveal()"
+      (extraAction)="menuExtra($event)"
+      (search)="menuSearchBy($event)"
+      (rate)="setRating(m.track, $event)" />
+  }
+</section>

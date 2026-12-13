@@ -1,0 +1,246 @@
+@use 'mixins' as *;
+
+.album {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: 0.8rem 1rem 2rem;
+}
+
+.head {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-end;
+  padding-bottom: 0.7rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.head img,
+.cover {
+  width: 9rem;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-chrome);
+  box-shadow: var(--shadow);
+}
+
+.meta {
+  min-width: 0;
+}
+
+.meta h1 {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.meta .muted {
+  margin: 0.25rem 0 0;
+  color: var(--text-dim);
+  font-size: var(--fs-small);
+}
+
+.album-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.album-actions select {
+  min-height: 24px;
+  padding: 0 0.4rem;
+}
+
+.ok {
+  color: var(--accent);
+  font-size: var(--fs-small);
+}
+
+.disc-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin: 0.6rem 0 0.2rem;
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.tracks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  /* The rows are the app's selection surface: Ctrl+A marks rows, it must not
+     paint the browser's text highlight over them. */
+  user-select: none;
+}
+
+.tracks li {
+  display: grid;
+  grid-template-columns:
+    1.5rem 1.7rem minmax(0, 1fr) 3.2rem 1.6rem 2.1rem 2.1rem 1.8rem;
+  gap: 0.35rem;
+  align-items: center;
+  height: var(--row-h);
+  padding: 0 0.5rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 12.5px;
+}
+
+.tracks li:nth-child(even) {
+  background: var(--bg-row-alt);
+}
+
+.tracks li:hover {
+  background: var(--bg-hover);
+}
+
+/* Marked rows, the same pair the local table paints (--bg-selected + bar). */
+.tracks li.selected {
+  background: var(--bg-selected);
+  @include selected-bar;
+}
+
+/* With a row marked the pointer still has to be readable: the ring uses the
+   text colour, which contrasts with any selection. */
+.tracks li.selected:hover {
+  box-shadow: inset 2px 0 0 var(--selected-line), inset 0 0 0 2px var(--text);
+}
+
+.tracks .play {
+  width: 1.5rem;
+  height: 20px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 9px;
+  line-height: 1;
+}
+
+.tracks li:hover .play {
+  color: var(--accent);
+}
+
+.tracks .num {
+  text-align: right;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.tracks .name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tracks .dur {
+  text-align: right;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.tracks .star {
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  padding: 0;
+}
+
+.tracks li .star:hover {
+  color: var(--accent);
+}
+
+.tracks .mini {
+  height: 20px;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 10px;
+}
+
+.tracks li:hover .mini {
+  border-color: var(--border-strong);
+  color: var(--text-dim);
+}
+
+.tracks .mini:hover {
+  border-color: var(--accent-line);
+  color: var(--accent-strong);
+}
+
+.muted {
+  color: var(--text-dim);
+  font-size: var(--fs-small);
+}
+
+.problem {
+  margin: 0;
+  color: var(--danger);
+  font-size: var(--fs-small);
+}
+
+@media (max-width: 720px) {
+  .head img,
+  .cover {
+    width: 6rem;
+  }
+
+  .tracks li {
+    grid-template-columns: 1.5rem 1.7rem minmax(0, 1fr) 3rem;
+  }
+
+  .tracks li > .star,
+  .tracks li > .mini {
+    display: none;
+  }
+}
+
+/* Right-click menu on album rows */
+.ctx-menu {
+  position: fixed;
+  z-index: 50;
+  min-width: 10.5rem;
+  display: flex;
+  flex-direction: column;
+  padding: 0.25rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--bg-chrome);
+  box-shadow: var(--shadow);
+}
+
+.ctx-menu button {
+  text-align: left;
+  padding: 0.35rem 0.55rem;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  border-radius: var(--radius);
+  font-size: 12px;
+}
+
+.ctx-menu button:hover {
+  background: var(--bg-hover);
+}
+
+.disc-head .disc-meta {
+  color: var(--text-muted);
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 10.5px;
+}

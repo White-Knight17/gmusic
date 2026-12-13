@@ -1,0 +1,83 @@
+<section class="favs">
+  <header class="head">
+    <h1>{{ i18n.t('favorites.title') }}</h1>
+    <button type="button" (click)="reload()">{{ i18n.t('common.refresh') }}</button>
+  </header>
+
+  @if (problem(); as e) {
+    <p class="problem" role="alert">{{ e }}</p>
+  }
+  @if (note(); as n) {
+    <p class="saved-note">{{ n }}</p>
+  }
+  @if (loading()) {
+    <p class="muted">{{ i18n.t('common.loading') }}</p>
+  }
+
+  <div class="rows" data-claims-arrow-keys>
+    @if (showGroups()) {
+      <h2 class="group">{{ i18n.t('favorites.groupLocal') }}</h2>
+    }
+    @for (t of localRows(); track t.path) {
+      <button type="button" class="row" [class.selected]="selected().has(t.path)"
+        (click)="onLocalRowClick($event, t)" (contextmenu)="openLocalMenu($event, t)">
+        <app-icon name="heart" [size]="13" [fill]="true" />
+        <span class="name">{{ t.title }}</span>
+        <span class="muted">{{ t.artist ?? '' }}</span>
+        <span class="dur">{{ fmt(t.duration) }}</span>
+      </button>
+    }
+    @if (showGroups()) {
+      <h2 class="group">{{ i18n.t('favorites.groupServer') }}</h2>
+    }
+    @for (s of songs(); track s.id) {
+      <button type="button" class="row" [class.selected]="selected().has(s.id)"
+        (click)="onRowClick($event, s)" (contextmenu)="openMenu($event, s)">
+        <app-icon name="star" [size]="13" [fill]="true" />
+        <span class="name">{{ s.title }}</span>
+        <span class="muted">{{ s.artist ?? '' }}</span>
+        <span class="dur">{{ fmt(s.duration) }}</span>
+      </button>
+    }
+    @if (!localRows().length && !songs().length) {
+      <p class="muted">{{ i18n.t('favorites.empty') }}</p>
+    }
+  </div>
+
+  @if (menu(); as m) {
+    <div class="ctx-menu" role="menu" appCtxClamp [anchor]="m" [style.left.px]="m.x" [style.top.px]="m.y"
+      (click)="$event.stopPropagation()">
+      <button type="button" role="menuitem" [attr.aria-label]="i18n.t('local.play')" (click)="menuPlay()"><app-icon name="play" [size]="12" [fill]="true" /> {{ i18n.t('local.play') }}</button>
+      <button type="button" role="menuitem" [attr.aria-label]="i18n.t('local.playNext')" (click)="menuPlayNext()"><app-icon name="skip-forward" [size]="12" /> {{ i18n.t('local.playNext') }}</button>
+      <button type="button" role="menuitem" [attr.aria-label]="i18n.t('local.enqueue')" (click)="menuEnqueue()"><app-icon name="plus" [size]="12" /> {{ i18n.t('local.enqueue') }}</button>
+      <button type="button" role="menuitem" [attr.aria-label]="i18n.t('favorites.remove')" (click)="menuRemoveFavorite()"><app-icon name="star" [size]="12" /> {{ i18n.t('favorites.remove') }}</button>
+    </div>
+  }
+
+  @if (localMenu(); as m) {
+    <app-track-menu
+      [target]="m"
+      [canRate]="false"
+      [canFavorite]="true"
+      [anyFavorited]="localMenuAnyFavorited()"
+      [hasSelection]="localMenuHasSelection()"
+      (play)="localMenuPlay()"
+      (playSelection)="localMenuPlaySelection()"
+      (playNext)="localMenuPlayNext()"
+      (enqueue)="localMenuEnqueue()"
+      (favorite)="localMenuFavorite()"
+      (addToPlaylist)="localMenuAddToPlaylist()"
+      (edit)="localMenuEdit()"
+      (reveal)="localMenuReveal()"
+      (search)="localMenuSearch($event)" />
+  }
+
+  @if (picker()) {
+    <app-playlist-picker
+      [playlists]="pickerLists()"
+      [count]="pendingCount()"
+      (choose)="addToPlaylist($event)"
+      (create)="createPlaylist($event)"
+      (cancel)="cancelPicker()" />
+  }
+</section>

@@ -1,0 +1,1498 @@
+@use 'sass:map';
+@use '_mixins' as *;
+
+/* G-Music global theme — MusicBee-style dense dark skin.
+ *
+ * Every colour, radius and density value lives here as a token. Components
+ * should consume these variables instead of hardcoding hex values, so a skin
+ * (or a light variant) only has to override :root.
+ */
+:root {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --bg-app: #101215;
+  --bg-chrome: #191c21;
+  --bg-chrome-hi: #21252b;
+  --bg-panel: #15181c;
+  --bg-content: #121417;
+  --bg-row: #15181d;
+  --bg-row-alt: #191d22;
+  --bg-hover: #1f252c;
+  --bg-active: #16281f;
+  --bg-selected: #1b2c40;
+  --selected-line: #3f7fb8;
+  --bg-input: #0f1114;
+
+  /* Lines */
+  --border: #262b32;
+  --border-strong: #343b44;
+
+  /* Text */
+  --text: #d7dce2;
+  --text-dim: #9aa4ae;
+  --text-muted: #707b86;
+
+  /* Accent + states */
+  --accent: #46c07a;
+  --accent-strong: #5ad68e;
+  --accent-soft: rgb(70 192 122 / 14%);
+  --accent-line: rgb(70 192 122 / 45%);
+  --star: #f2c14e;
+  --star-dim: #6b5a2a;
+  --warn: #d8a657;
+  --warn-soft: rgb(216 166 87 / 12%);
+  --track: #262c33;
+  --danger: #e06c75;
+  /* Veil behind modals/menus: one token instead of five copies of the same rgba. */
+  --scrim: rgb(0 0 0 / 55%);
+  /* Derived from --danger, kept as tokens so a button does not hardcode them. */
+  --danger-line: rgb(224 108 117 / 45%);
+  --danger-soft: rgb(224 108 117 / 10%);
+
+  /* Geometry */
+  --radius: 3px;
+  --radius-lg: 5px;
+  --row-h: 26px;
+  --toolbar-h: 36px;
+  --side-w: 13.5rem;
+
+  /* Type */
+  --font-ui: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", monospace;
+  --fs-ui: 13px;
+  --fs-small: 11.5px;
+  --fs-title: 15px;
+
+  --shadow: 0 8px 24px rgb(0 0 0 / 50%);
+
+  /* Motion: fast and almost invisible. Nothing animates layout, only colour,
+     opacity and the tiniest translate/scale. */
+  --dur-fast: 110ms;
+  /* Micro feedback (icon tint, thumbnail fade): shorter than a hover. */
+  --dur-xs: 120ms;
+  --dur-med: 170ms;
+  /* The engine reports position every ~500 ms; the progress bar glides on top
+     of that step, so it gets its own longer, linear duration. */
+  --dur-progress: 220ms;
+  /* Continuous loops (spinner) stay slow enough to read as motion. */
+  --dur-loop: 700ms;
+  --ease: cubic-bezier(0.2, 0, 0.2, 1);
+}
+
+html {
+  /* Slightly tighter root so rem-based component spacing gets denser. */
+  font-size: 15px;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-app);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: var(--fs-ui);
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--accent-soft);
+}
+
+/* Thin, quiet scrollbars, themed with the active palette (they were hardcoded
+   to a dark gray, which read as a foreign object in the light themes). */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 5px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-line);
+}
+
+/* Focus rings for keyboard navigation across every control. */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Surfaces that are interactive but are not buttons (rows, cards, list items).
+   The ring is drawn inside so a scroll container never clips it. */
+.cover-card:focus-visible,
+.at-track:focus-visible,
+.pane-row:focus-visible,
+.artist-row:focus-visible,
+.menu-item:focus-visible,
+.as-row:focus-visible,
+.grid tbody tr:focus-visible,
+.upnext .row:focus-visible,
+.dj-table tbody tr:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--accent-line);
+}
+
+h1,
+h2,
+h3 {
+  /* Theme token, never a fixed colour: the light themes had white headings on
+     a cream background (invisible titles). */
+  color: var(--text);
+  font-weight: 600;
+}
+
+h1 {
+  font-size: var(--fs-title);
+  letter-spacing: 0.01em;
+}
+
+/* Shared control baseline: components may refine, never restyle from zero. */
+button {
+  font: inherit;
+  font-size: var(--fs-small);
+  min-height: 24px;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, var(--bg-chrome-hi), var(--bg-chrome));
+  color: var(--text);
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--accent-line);
+  color: #fff;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* One reset for the whole app: per-control `box-sizing` kept letting a
+   `width: 100%` plus padding spill out of its container. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+input,
+select,
+textarea {
+  /* A control with width:100% must not overflow its card: without border-box
+     the padding and border were added on top and spilled out (the SoundCloud
+     client id field crossed its card's border). */
+  box-sizing: border-box;
+  font: inherit;
+  font-size: var(--fs-small);
+  /* The line box must fit inside the control: WebKit clips native selects
+     when the content box is shorter than the text. Never set a `height`
+     smaller than line-height + vertical padding on a select. */
+  line-height: 1.3;
+  min-height: 26px;
+  padding: 0.15rem 0.5rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--bg-input);
+  color: var(--text);
+}
+
+select {
+  padding-block: 0;
+  text-overflow: ellipsis;
+}
+
+/* Checkboxes, radios and sliders are not text boxes: the shared height,
+   padding and border above must not stretch them. */
+input[type="checkbox"],
+input[type="radio"],
+input[type="range"] {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  accent-color: var(--accent);
+}
+
+a {
+  color: var(--accent);
+}
+
+/* ---- Motion baseline ---------------------------------------------------
+ * Every interactive surface reacts on the same rhythm, so hovering a row and
+ * opening a menu feel like the same product. Layout is never animated.
+ * ---------------------------------------------------------------- */
+button,
+input,
+select,
+a {
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease),
+    opacity var(--dur-fast) var(--ease);
+}
+
+/* Popovers and dialogs get the same entry: a hair of lift plus a fade. */
+/* Stacking order, so nobody invents 57 next time:
+   1  local elevation     4  sticky headers      20  rail/pane chrome
+   40 popovers/menus     41  menus above popovers
+   50 modals/backdrops   55-61 dialogs and their popovers
+   70 tray/preview      80  toasts/overlays */
+@keyframes surface-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Small loading dot used wherever the app says "loading". */
+.spinner {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-right: 0.35rem;
+  vertical-align: -1px;
+  border: 2px solid var(--border-strong);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin var(--dur-loop) linear infinite;
+}
+
+@keyframes fade-slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* The user's system preference wins over every duration above. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---- Responsive shell (narrow windows / small screens) ---- */
+@media (max-width: 900px) {
+  .shell {
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 700px) {
+  h1 {
+    font-size: 1rem;
+  }
+}
+
+/* ---------------------------------------------------------------
+ * Shared chrome: the panel menu and the layout switch live in the
+ * collection toolbar of both libraries. They were duplicated rule
+ * for rule in local-view and library-view.
+ * --------------------------------------------------------------- */
+
+.pm-wrap {
+  position: relative;
+  flex: none;
+}
+
+.pm-btn {
+  width: 26px;
+  min-height: 24px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pm-btn.on {
+  border-color: var(--accent-line);
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+}
+
+.pm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+}
+
+.panel-menu {
+  animation: surface-in var(--dur-fast) var(--ease);
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 41;
+  width: 17rem;
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: 0.35rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--bg-panel);
+  box-shadow: var(--shadow);
+}
+
+.pm-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.3rem 0.25rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.pm-group:last-child {
+  border-bottom: 0;
+}
+
+.pm-title {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-muted);
+}
+
+.pm-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  align-items: center;
+}
+
+/* The saved-views picker shares the row: give it the free width instead of
+   squeezing the label into an ellipsis. */
+.pm-row .view-select {
+  flex: 1 1 8rem;
+  min-width: 0;
+  max-width: none;
+}
+
+.pm-chip {
+  height: 22px;
+  min-height: 22px;
+  padding: 0 0.45rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 11.5px;
+}
+
+.pm-chip:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.pm-chip.on {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.pm-check {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 20px;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+/* Layout switch: List / Album and Tracks / Album Covers. */
+.view-toggle {
+  display: inline-flex;
+  flex: none;
+  min-width: max-content;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.view-toggle button {
+  height: 24px;
+  min-height: 24px;
+  padding: 0 0.5rem;
+  border: 0;
+  border-right: 1px solid var(--border-strong);
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.view-toggle button:last-child {
+  border-right: 0;
+}
+
+.view-toggle.slanted {
+  position: relative;
+  border: 0;
+  /* The chips sit edge to edge: one control, not three buttons. */
+  gap: 0;
+  margin: 0 4px;
+  overflow: visible;
+}
+
+/* The selected segment is a thumb that slides between the options. */
+.view-toggle.slanted::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: calc(100% / 3);
+  background: var(--bg-selected);
+  transform: skewX(-12deg) translateX(0);
+  transition: transform var(--dur-med) var(--ease);
+  pointer-events: none;
+}
+
+.view-toggle.slanted.two::before {
+  width: 50%;
+}
+
+.view-toggle.slanted.seg1::before {
+  transform: skewX(-12deg) translateX(100%);
+}
+
+.view-toggle.slanted.seg2::before {
+  transform: skewX(-12deg) translateX(200%);
+}
+
+.view-toggle.slanted button,
+.view-toggle.slanted button:last-child {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 0;
+  border: 1px solid var(--border-strong);
+  border-right: 0;
+  border-radius: 0;
+  transform: skewX(-12deg);
+  background: transparent;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+
+.view-toggle.slanted button:last-child {
+  border-right: 1px solid var(--border-strong);
+}
+
+.view-toggle.slanted button:hover:not(.on) {
+  /* No accent here: the green belongs to the selected segment (the thumb),
+     otherwise hovering reads as "this one is selected too". */
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.view-toggle.slanted button app-icon,
+.view-toggle.slanted button span {
+  display: inline-block;
+  transform: skewX(12deg);
+}
+
+.view-toggle.slanted button.on {
+  border-color: var(--accent-line);
+  color: var(--accent-strong);
+}
+
+.view-toggle button:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.view-toggle button.on {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+/* ---------------------------------------------------------------
+ * Themes. Everything else in the app consumes these tokens, so a
+ * theme is just an override block on :root[data-theme=...].
+ * --------------------------------------------------------------- */
+
+// Themes are data: 22 blocks of the same custom properties. Kept as a map
+// so a new token is one edit in one place, and so per-theme values can be
+// derived instead of hand-copied (see the emitter below).
+$themes: (
+  "gruvbox-dark": (
+    "color-scheme": dark,
+    "--bg-app": #1d2021,
+    "--bg-chrome": #282828,
+    "--bg-chrome-hi": #32302f,
+    "--bg-panel": #282828,
+    "--bg-content": #1d2021,
+    "--bg-row": #282828,
+    "--bg-row-alt": #2c2a28,
+    "--bg-hover": #3c3836,
+    "--bg-active": #2b3a26,
+    "--bg-selected": #323c4a,
+    "--selected-line": #83a598,
+    "--bg-input": #1d2021,
+    "--border": #32302f,
+    "--border-strong": #504945,
+    "--text": #ebdbb2,
+    "--text-dim": #a89984,
+    "--text-muted": #7c6f64,
+    "--accent": #b8bb26,
+    "--accent-strong": #d79921,
+    "--accent-soft": rgb(184 187 38 / 15%),
+    "--accent-line": rgb(184 187 38 / 45%),
+    "--danger": #fb4934,
+    "--star": #fabd2f,
+    "--star-dim": #665c54,
+    "--warn": #fe8019,
+    "--warn-soft": rgb(254 128 25 / 12%),
+    "--track": #3c3836,
+  ),
+  "gruvbox-light": (
+    "color-scheme": light,
+    "--bg-app": #f9f5d7,
+    "--bg-chrome": #ebdbb2,
+    "--bg-chrome-hi": #f2e5bc,
+    "--bg-panel": #f2e5bc,
+    "--bg-content": #fbf1c7,
+    "--bg-row": #fbf1c7,
+    "--bg-row-alt": #f3ebc9,
+    "--bg-hover": #e7dbb8,
+    "--bg-active": #dbe5c0,
+    "--bg-selected": #d5c4a1,
+    "--selected-line": #45707a,
+    "--bg-input": #fbf1c7,
+    "--border": #e0d3ae,
+    "--border-strong": #bdae93,
+    "--text": #3c3836,
+    "--text-dim": #665c54,
+    "--text-muted": #928374,
+    "--accent": #79740e,
+    "--accent-strong": #427b58,
+    "--accent-soft": rgb(121 116 14 / 14%),
+    "--accent-line": rgb(121 116 14 / 40%),
+    "--danger": #9d0006,
+    "--star": #b57614,
+    "--star-dim": #bdae93,
+    "--warn": #af3a03,
+    "--warn-soft": rgb(175 58 3 / 10%),
+    "--track": #d5c4a1,
+  ),
+  "tokyonight": (
+    "color-scheme": dark,
+    "--bg-app": #16161e,
+    "--bg-chrome": #1f2335,
+    "--bg-chrome-hi": #292e42,
+    "--bg-panel": #1a1b26,
+    "--bg-content": #16161e,
+    "--bg-row": #1a1b26,
+    "--bg-row-alt": #1c1e2b,
+    "--bg-hover": #24283b,
+    "--bg-active": #1d3327,
+    "--bg-selected": #283457,
+    "--selected-line": #7aa2f7,
+    "--bg-input": #16161e,
+    "--border": #232433,
+    "--border-strong": #3b4261,
+    "--text": #c0caf5,
+    "--text-dim": #a9b1d6,
+    "--text-muted": #565f89,
+    "--accent": #9ece6a,
+    "--accent-strong": #b9f27c,
+    "--accent-soft": rgb(158 206 106 / 14%),
+    "--accent-line": rgb(158 206 106 / 42%),
+    "--danger": #f7768e,
+    "--star": #e0af68,
+    "--star-dim": #565f89,
+    "--warn": #ff9e64,
+    "--warn-soft": rgb(255 158 100 / 12%),
+    "--track": #292e42,
+  ),
+  "nord": (
+    "color-scheme": dark,
+    "--bg-app": #272c36,
+    "--bg-chrome": #3b4252,
+    "--bg-chrome-hi": #434c5e,
+    "--bg-panel": #2e3440,
+    "--bg-content": #272c36,
+    "--bg-row": #2e3440,
+    "--bg-row-alt": #313845,
+    "--bg-hover": #3b4252,
+    "--bg-active": #2e4038,
+    "--bg-selected": #3b4a5c,
+    "--selected-line": #81a1c1,
+    "--bg-input": #272c36,
+    "--border": #353b48,
+    "--border-strong": #4c566a,
+    "--text": #eceff4,
+    "--text-dim": #d8dee9,
+    "--text-muted": #7b88a1,
+    "--accent": #88c0d0,
+    "--accent-strong": #8fbcbb,
+    "--accent-soft": rgb(136 192 208 / 14%),
+    "--accent-line": rgb(136 192 208 / 42%),
+    "--danger": #bf616a,
+    "--star": #ebcb8b,
+    "--star-dim": #4c566a,
+    "--warn": #d08770,
+    "--warn-soft": rgb(208 135 112 / 12%),
+    "--track": #434c5e,
+  ),
+  "famicon-jp": (
+    "color-scheme": light,
+    "--bg-app": #e9e2d0,
+    "--bg-chrome": #dcd3be,
+    "--bg-chrome-hi": #e6decb,
+    "--bg-panel": #f1eada,
+    "--bg-content": #e9e2d0,
+    "--bg-row": #f1eada,
+    "--bg-row-alt": #ede5d3,
+    "--bg-hover": #e0d5bc,
+    "--bg-active": #f3e3c8,
+    "--bg-selected": #d9c9a6,
+    "--selected-line": #8c1c13,
+    "--bg-input": #f5efe1,
+    "--border": #c9bc9e,
+    "--border-strong": #a99a79,
+    "--text": #2b2320,
+    "--text-dim": #4a3b33,
+    "--text-muted": #7a6a5c,
+    "--accent": #b01e28,
+    "--accent-strong": #8c1c13,
+    "--accent-soft": rgb(176 30 40 / 12%),
+    "--accent-line": rgb(176 30 40 / 40%),
+    "--danger": #8c1c13,
+    "--star": #c9a227,
+    "--star-dim": #b5a275,
+    "--warn": #c9a227,
+    "--warn-soft": rgb(201 162 39 / 14%),
+    "--track": #d6c9ac,
+  ),
+  "famicon-eu": (
+    "color-scheme": light,
+    "--bg-app": #d6d6d6,
+    "--bg-chrome": #c6c6c6,
+    "--bg-chrome-hi": #dedede,
+    "--bg-panel": #e8e8e8,
+    "--bg-content": #d6d6d6,
+    "--bg-row": #e8e8e8,
+    "--bg-row-alt": #e2e2e2,
+    "--bg-hover": #cfcfcf,
+    "--bg-active": #f0e2e2,
+    "--bg-selected": #d0c6c6,
+    "--selected-line": #c62828,
+    "--bg-input": #f2f2f2,
+    "--border": #b6b6b6,
+    "--border-strong": #8f8f8f,
+    "--text": #171717,
+    "--text-dim": #333333,
+    "--text-muted": #666666,
+    "--accent": #c62828,
+    "--accent-strong": #9b1c1c,
+    "--accent-soft": rgb(198 40 40 / 12%),
+    "--accent-line": rgb(198 40 40 / 40%),
+    "--danger": #9b1c1c,
+    "--star": #e0a300,
+    "--star-dim": #bdb08a,
+    "--warn": #e0a300,
+    "--warn-soft": rgb(224 163 0 / 14%),
+    "--track": #bfbfbf,
+  ),
+  "c64": (
+    "color-scheme": dark,
+    "--bg-app": #2a2a72,
+    "--bg-chrome": #3b3a96,
+    "--bg-chrome-hi": #4645a8,
+    "--bg-panel": #33328a,
+    "--bg-content": #2a2a72,
+    "--bg-row": #33328a,
+    "--bg-row-alt": #38378f,
+    "--bg-hover": #4544a0,
+    "--bg-active": #3e4c8c,
+    "--bg-selected": #4a49b0,
+    "--selected-line": #8b87ff,
+    "--bg-input": #2a2a72,
+    "--border": #44439a,
+    "--border-strong": #6a68c8,
+    "--text": #d8d6f5,
+    "--text-dim": #b9b6e8,
+    "--text-muted": #8e8ac8,
+    "--accent": #9f9bf0,
+    "--accent-strong": #c0b6a0,
+    "--accent-soft": rgb(159 155 240 / 16%),
+    "--accent-line": rgb(159 155 240 / 45%),
+    "--danger": #e06c75,
+    "--star": #c0b6a0,
+    "--star-dim": #6f6bae,
+    "--warn": #d8a657,
+    "--warn-soft": rgb(216 166 87 / 12%),
+    "--track": #3b3a96,
+  ),
+  "neogeo": (
+    "color-scheme": dark,
+    "--bg-app": #0b0b0b,
+    "--bg-chrome": #1a1a1a,
+    "--bg-chrome-hi": #232323,
+    "--bg-panel": #141414,
+    "--bg-content": #0b0b0b,
+    "--bg-row": #141414,
+    "--bg-row-alt": #191919,
+    "--bg-hover": #242424,
+    "--bg-active": #2a1214,
+    "--bg-selected": #3a1518,
+    "--selected-line": #e4002b,
+    "--bg-input": #111111,
+    "--border": #2a2a2a,
+    "--border-strong": #4a4a4a,
+    "--text": #f2f2f2,
+    "--text-dim": #c9c9c9,
+    "--text-muted": #8a8a8a,
+    "--accent": #e4002b,
+    "--accent-strong": #ff3b57,
+    "--accent-soft": rgb(228 0 43 / 16%),
+    "--accent-line": rgb(228 0 43 / 45%),
+    "--danger": #ff3b57,
+    "--star": #ffc300,
+    "--star-dim": #5a4a20,
+    "--warn": #ffc300,
+    "--warn-soft": rgb(255 195 0 / 12%),
+    "--track": #1f1f1f,
+  ),
+  "forest": (
+    "color-scheme": dark,
+    "--bg-app": #101a14,
+    "--bg-chrome": #17251c,
+    "--bg-chrome-hi": #1d2f24,
+    "--bg-panel": #14211a,
+    "--bg-content": #101a14,
+    "--bg-row": #14211a,
+    "--bg-row-alt": #182820,
+    "--bg-hover": #1f3327,
+    "--bg-active": #1e3a28,
+    "--bg-selected": #24452f,
+    "--selected-line": #6fcf97,
+    "--bg-input": #0c1510,
+    "--border": #223428,
+    "--border-strong": #35513d,
+    "--text": #dcefe2,
+    "--text-dim": #b4cdbc,
+    "--text-muted": #7c9a85,
+    "--accent": #6fcf97,
+    "--accent-strong": #8fe3b0,
+    "--accent-soft": rgb(111 207 151 / 14%),
+    "--accent-line": rgb(111 207 151 / 42%),
+    "--danger": #e06c75,
+    "--star": #e6c384,
+    "--star-dim": #4c5f45,
+    "--warn": #d8a657,
+    "--warn-soft": rgb(216 166 87 / 12%),
+    "--track": #1b2c21,
+  ),
+  "midnight": (
+    "color-scheme": dark,
+    "--bg-app": #0a0e17,
+    "--bg-chrome": #111726,
+    "--bg-chrome-hi": #172033,
+    "--bg-panel": #0e1421,
+    "--bg-content": #0a0e17,
+    "--bg-row": #0e1421,
+    "--bg-row-alt": #121a2a,
+    "--bg-hover": #1a2438,
+    "--bg-active": #16263a,
+    "--bg-selected": #1d3149,
+    "--selected-line": #5b8def,
+    "--bg-input": #080c13,
+    "--border": #1b2437,
+    "--border-strong": #2e3d57,
+    "--text": #dce6f5,
+    "--text-dim": #afc0d8,
+    "--text-muted": #6f819b,
+    "--accent": #5b8def,
+    "--accent-strong": #7fa8f5,
+    "--accent-soft": rgb(91 141 239 / 14%),
+    "--accent-line": rgb(91 141 239 / 42%),
+    "--danger": #e06c75,
+    "--star": #e6c384,
+    "--star-dim": #3e4c63,
+    "--warn": #d8a657,
+    "--warn-soft": rgb(216 166 87 / 12%),
+    "--track": #141c2b,
+  ),
+  "kanagawa": (
+    "color-scheme": dark,
+    "--bg-app": #1f1f28,
+    "--bg-chrome": #2a2a37,
+    "--bg-chrome-hi": #363646,
+    "--bg-panel": #23232e,
+    "--bg-content": #1f1f28,
+    "--bg-row": #23232e,
+    "--bg-row-alt": #262633,
+    "--bg-hover": #2d2d3a,
+    "--bg-active": #2b332f,
+    "--bg-selected": #2f3b4c,
+    "--selected-line": #7e9cd8,
+    "--bg-input": #1b1b24,
+    "--border": #2d2d3a,
+    "--border-strong": #54546d,
+    "--text": #dcd7ba,
+    "--text-dim": #c8c093,
+    "--text-muted": #727169,
+    "--accent": #7e9cd8,
+    "--accent-strong": #7fb4ca,
+    "--accent-soft": rgb(126 156 216 / 14%),
+    "--accent-line": rgb(126 156 216 / 42%),
+    "--danger": #e46876,
+    "--star": #e6c384,
+    "--star-dim": #5a5a6e,
+    "--warn": #dca561,
+    "--warn-soft": rgb(220 165 97 / 12%),
+    "--track": #2a2a37,
+  ),
+  "retro": (
+    "color-scheme": dark,
+    "--bg-app": #1a1408,
+    "--bg-chrome": #241c0d,
+    "--bg-chrome-hi": #2e2412,
+    "--bg-panel": #201808,
+    "--bg-content": #1a1408,
+    "--bg-row": #201808,
+    "--bg-row-alt": #241c0d,
+    "--bg-hover": #2f2513,
+    "--bg-active": #3a2c12,
+    "--bg-selected": #46361a,
+    "--selected-line": #e0a458,
+    "--bg-input": #140f06,
+    "--border": #332712,
+    "--border-strong": #4f3d1d,
+    "--text": #f3e3c3,
+    "--text-dim": #d8c49a,
+    "--text-muted": #9a8660,
+    "--accent": #e0a458,
+    "--accent-strong": #f2be7a,
+    "--accent-soft": rgb(224 164 88 / 14%),
+    "--accent-line": rgb(224 164 88 / 42%),
+    "--danger": #c8553d,
+    "--star": #f2c14e,
+    "--star-dim": #5c4a28,
+    "--warn": #d8a657,
+    "--warn-soft": rgb(216 166 87 / 12%),
+    "--track": #2a2010,
+  ),
+  "cyberpunk": (
+    "color-scheme": dark,
+    "--bg-app": #07070f,
+    "--bg-chrome": #101024,
+    "--bg-chrome-hi": #181833,
+    "--bg-panel": #0b0b18,
+    "--bg-content": #07070f,
+    "--bg-row": #0b0b18,
+    "--bg-row-alt": #10101f,
+    "--bg-hover": #1b1b38,
+    "--bg-active": #231a3a,
+    "--bg-selected": #2a1b4a,
+    "--selected-line": #00f0ff,
+    "--bg-input": #05050c,
+    "--border": #1e1e3a,
+    "--border-strong": #33335e,
+    "--text": #eaf6ff,
+    "--text-dim": #b7c9e0,
+    "--text-muted": #6e7fa6,
+    "--accent": #00f0ff,
+    "--accent-strong": #fce029,
+    "--accent-soft": rgb(0 240 255 / 14%),
+    "--accent-line": rgb(0 240 255 / 42%),
+    "--danger": #ff2a6d,
+    "--star": #fce029,
+    "--star-dim": #4a4a2a,
+    "--warn": #ff2a6d,
+    "--warn-soft": rgb(255 42 109 / 12%),
+    "--track": #14142b,
+  ),
+  "miami-vice": (
+    "color-scheme": dark,
+    "--bg-app": #160b26,
+    "--bg-chrome": #1f1033,
+    "--bg-chrome-hi": #2a1644,
+    "--bg-panel": #1b0f2d,
+    "--bg-content": #160b26,
+    "--bg-row": #1b0f2d,
+    "--bg-row-alt": #201136,
+    "--bg-hover": #2c1848,
+    "--bg-active": #331d52,
+    "--bg-selected": #3c2160,
+    "--selected-line": #ff6ec7,
+    "--bg-input": #12081f,
+    "--border": #2b1745,
+    "--border-strong": #46286b,
+    "--text": #f5e6ff,
+    "--text-dim": #d6bceb,
+    "--text-muted": #9a7db5,
+    "--accent": #ff6ec7,
+    "--accent-strong": #00e5ff,
+    "--accent-soft": rgb(255 110 199 / 14%),
+    "--accent-line": rgb(255 110 199 / 42%),
+    "--danger": #ff4d6d,
+    "--star": #ffd166,
+    "--star-dim": #5b3a6e,
+    "--warn": #ffd166,
+    "--warn-soft": rgb(255 209 102 / 12%),
+    "--track": #26133e,
+  ),
+  "minimal": (
+    "color-scheme": dark,
+    "--bg-app": #161616,
+    "--bg-chrome": #1e1e1e,
+    "--bg-chrome-hi": #262626,
+    "--bg-panel": #1b1b1b,
+    "--bg-content": #161616,
+    "--bg-row": #1b1b1b,
+    "--bg-row-alt": #1f1f1f,
+    "--bg-hover": #2a2a2a,
+    "--bg-active": #2e2e2e,
+    "--bg-selected": #333333,
+    "--selected-line": #b8b8b8,
+    "--bg-input": #131313,
+    "--border": #262626,
+    "--border-strong": #3d3d3d,
+    "--text": #ededed,
+    "--text-dim": #c4c4c4,
+    "--text-muted": #8a8a8a,
+    "--accent": #c9c9c9,
+    "--accent-strong": #efefef,
+    "--accent-soft": rgb(201 201 201 / 12%),
+    "--accent-line": rgb(201 201 201 / 35%),
+    "--danger": #d46a6a,
+    "--star": #d9d9d9,
+    "--star-dim": #4a4a4a,
+    "--warn": #c9a96a,
+    "--warn-soft": rgb(201 169 106 / 10%),
+    "--track": #232323,
+  ),
+  "blade-runner": (
+    "color-scheme": dark,
+    "--bg-app": #0f1418,
+    "--bg-chrome": #161d23,
+    "--bg-chrome-hi": #1d262e,
+    "--bg-panel": #131a20,
+    "--bg-content": #0f1418,
+    "--bg-row": #131a20,
+    "--bg-row-alt": #171f26,
+    "--bg-hover": #1f2a33,
+    "--bg-active": #23313a,
+    "--bg-selected": #2a3a45,
+    "--selected-line": #6fa8a0,
+    "--bg-input": #0c1114,
+    "--border": #1e282f,
+    "--border-strong": #33424c,
+    "--text": #cbd6dd,
+    "--text-dim": #a7b4bd,
+    "--text-muted": #6f7d87,
+    "--accent": #6fa8a0,
+    "--accent-strong": #8cc4bb,
+    "--accent-soft": rgb(111 168 160 / 13%),
+    "--accent-line": rgb(111 168 160 / 40%),
+    "--danger": #b9605e,
+    "--star": #c9a227,
+    "--star-dim": #3e4a50,
+    "--warn": #c9a26b,
+    "--warn-soft": rgb(201 162 107 / 11%),
+    "--track": #1b242b,
+  ),
+  // Café & sakura: the user's own swatches. Chrome and panel are the base
+  // tone, the app sits a step deeper (dark) or lighter (light), and the two
+  // dark themes borrow Sakura as their accent so the family reads as one.
+  "dark-chocolate": (
+    "color-scheme": dark,
+    "--bg-app": #241a14,
+    "--bg-chrome": #443025,
+    "--bg-chrome-hi": #513a2d,
+    "--bg-panel": #38271e,
+    "--bg-content": #2b1e17,
+    "--bg-row": #38271e,
+    "--bg-row-alt": #3d2b21,
+    "--bg-hover": #4a3529,
+    "--bg-active": #4a302e,
+    "--bg-selected": #5b3a35,
+    "--selected-line": #ec9c9d,
+    "--bg-input": #1e1510,
+    "--border": #3d2c22,
+    "--border-strong": #5c4535,
+    "--text": #f2e6da,
+    "--text-dim": #c8ad99,
+    "--text-muted": #9a8172,
+    "--accent": #ec9c9d,
+    "--accent-strong": #f7b3b0,
+    "--accent-soft": rgb(236 156 157 / 14%),
+    "--accent-line": rgb(236 156 157 / 43%),
+    "--danger": #e06c75,
+    "--star": #f2c14e,
+    "--star-dim": #6a5741,
+    "--warn": #d8a657,
+    "--warn-soft": rgb(216 166 87 / 12%),
+    "--track": #4a3529,
+  ),
+  "aloewood": (
+    "color-scheme": dark,
+    "--bg-app": #2b2015,
+    "--bg-chrome": #5c3f27,
+    "--bg-chrome-hi": #7f5836,
+    "--bg-panel": #3d2b1c,
+    "--bg-content": #2f2317,
+    "--bg-row": #3d2b1c,
+    "--bg-row-alt": #432f1f,
+    "--bg-hover": #55402a,
+    "--bg-active": #4b3330,
+    "--bg-selected": #5e3b36,
+    "--selected-line": #ec9c9d,
+    "--bg-input": #241a10,
+    "--border": #45321f,
+    "--border-strong": #6b4d30,
+    "--text": #f3e7d7,
+    "--text-dim": #cdb396,
+    "--text-muted": #9c8166,
+    "--accent": #ec9c9d,
+    "--accent-strong": #f9b6b2,
+    "--accent-soft": rgb(236 156 157 / 14%),
+    "--accent-line": rgb(236 156 157 / 42%),
+    "--danger": #e0705c,
+    "--star": #f2c14e,
+    "--star-dim": #6d5733,
+    "--warn": #d8a657,
+    "--warn-soft": rgb(216 166 87 / 12%),
+    "--track": #4d3723,
+  ),
+  "milk-tea": (
+    "color-scheme": light,
+    "--bg-app": #faf5f0,
+    "--bg-chrome": #c9a68d,
+    "--bg-chrome-hi": #dcc2b0,
+    "--bg-panel": #efe2d7,
+    "--bg-content": #faf5f0,
+    "--bg-row": #f6ece3,
+    "--bg-row-alt": #f2e6db,
+    "--bg-hover": #e6d3c4,
+    "--bg-active": #f0dbd8,
+    "--bg-selected": #d9b9a4,
+    "--selected-line": #7a4a2c,
+    "--bg-input": #fffdfa,
+    "--border": #e0cec0,
+    "--border-strong": #b99b83,
+    "--text": #33241a,
+    "--text-dim": #6b5040,
+    "--text-muted": #94796a,
+    "--accent": #443025,
+    "--accent-strong": #6b4a34,
+    "--accent-soft": rgb(68 48 37 / 12%),
+    "--accent-line": rgb(68 48 37 / 40%),
+    "--danger": #a83226,
+    "--star": #b57b16,
+    "--star-dim": #c0a48c,
+    "--warn": #9a6a10,
+    "--warn-soft": rgb(154 106 16 / 12%),
+    "--track": #c7a68c,
+  ),
+  "sakura": (
+    "color-scheme": light,
+    "--bg-app": #fff8f8,
+    "--bg-chrome": #f0d3d3,
+    "--bg-chrome-hi": #f8e5e5,
+    "--bg-panel": #fbeaea,
+    "--bg-content": #fff8f8,
+    "--bg-row": #fdf1f1,
+    "--bg-row-alt": #f9e6e6,
+    "--bg-hover": #f3dcdc,
+    "--bg-active": #f7dede,
+    "--bg-selected": #eeb6b7,
+    "--selected-line": #9a4550,
+    "--bg-input": #fffcfc,
+    "--border": #e8d2d2,
+    "--border-strong": #c9a3a3,
+    "--text": #3b2b2b,
+    "--text-dim": #75595a,
+    "--text-muted": #9c8081,
+    "--accent": #443025,
+    "--accent-strong": #6b4a34,
+    "--accent-soft": rgb(68 48 37 / 12%),
+    "--accent-line": rgb(68 48 37 / 40%),
+    "--danger": #a8323c,
+    "--star": #b07c1e,
+    "--star-dim": #d6b3b3,
+    "--warn": #9a6a10,
+    "--warn-soft": rgb(154 106 16 / 12%),
+    "--track": #eeb6b7,
+  ),
+  // Winter blossom (the user's swatches over a dark facade): deep purple-
+  // black base, pale rose text and a decanting-rose accent.
+  "black-sakura": (
+    "color-scheme": dark,
+    "--bg-app": #16131f,
+    "--bg-chrome": #4a3f4b,
+    "--bg-chrome-hi": #5a4d5c,
+    "--bg-panel": #2b2533,
+    "--bg-content": #1c1826,
+    "--bg-row": #2b2533,
+    "--bg-row-alt": #322b3b,
+    "--bg-hover": #3d3447,
+    "--bg-active": #43384c,
+    "--bg-selected": #544859,
+    "--selected-line": #f0d9e4,
+    "--bg-input": #121018,
+    "--border": #3a3143,
+    "--border-strong": #5a4c63,
+    "--text": #f0d9e4,
+    "--text-dim": #c1adac,
+    "--text-muted": #9a8c95,
+    "--accent": #f0d9e4,
+    "--accent-strong": #f9e8ef,
+    "--accent-soft": rgb(240 217 228 / 14%),
+    "--accent-line": rgb(240 217 228 / 43%),
+    "--danger": #d97a8a,
+    "--star": #e8c878,
+    "--star-dim": #655a68,
+    "--warn": #d8b06a,
+    "--warn-soft": rgb(216 176 106 / 12%),
+    "--track": #544859,
+  ),
+  // The same family, one step lighter: moonscape grey-lavender chrome with
+  // decanting rose panels.
+  "moonscape": (
+    "color-scheme": dark,
+    "--bg-app": #241f2b,
+    "--bg-chrome": #8d8c79,
+    "--bg-chrome-hi": #a3a290,
+    "--bg-panel": #4a4352,
+    "--bg-content": #332d3c,
+    "--bg-row": #4a4352,
+    "--bg-row-alt": #524b5b,
+    "--bg-hover": #5f5768,
+    "--bg-active": #585060,
+    "--bg-selected": #c1adac,
+    "--selected-line": #16131f,
+    "--bg-input": #2a2532,
+    "--border": #565061,
+    "--border-strong": #6f6779,
+    "--text": #f0e8e6,
+    "--text-dim": #c8c2c0,
+    "--text-muted": #a29a9a,
+    "--accent": #c1adac,
+    "--accent-strong": #d9c6c4,
+    "--accent-soft": rgb(193 173 172 / 15%),
+    "--accent-line": rgb(193 173 172 / 45%),
+    "--danger": #d97a8a,
+    "--star": #e8c878,
+    "--star-dim": #6f6878,
+    "--warn": #d8b06a,
+    "--warn-soft": rgb(216 176 106 / 12%),
+    "--track": #c1adac,
+  ),
+  // Temple sky (the user's blues over a sunlit roof): apocyan chrome,
+  // azure panels, sun-drenched rows; the hieroglyph brown as text, Se Lei
+  // Orange as the accent.
+  "azure-sky": (
+    "color-scheme": light,
+    "--bg-app": #fff6e8,
+    "--bg-chrome": #95cafc,
+    "--bg-chrome-hi": #b0d8fd,
+    "--bg-panel": #b5d8ff,
+    "--bg-content": #fff6e8,
+    "--bg-row": #fdeddb,
+    "--bg-row-alt": #fce4cc,
+    "--bg-hover": #f7dcc0,
+    "--bg-active": #f5dfc9,
+    "--bg-selected": #fceabc,
+    "--selected-line": #8b4a12,
+    "--bg-input": #fffbf2,
+    "--border": #e3cfb4,
+    "--border-strong": #c9ae8e,
+    "--text": #5a3a10,
+    "--text-dim": #8b6430,
+    "--text-muted": #a98f66,
+    "--accent": #fa9058,
+    "--accent-strong": #ffab7d,
+    "--accent-soft": rgb(250 144 88 / 14%),
+    "--accent-line": rgb(250 144 88 / 43%),
+    "--danger": #c2492e,
+    "--star": #c98f1e,
+    "--star-dim": #d8c4a0,
+    "--warn": #a06a14,
+    "--warn-soft": rgb(160 106 20 / 12%),
+    "--track": #fceabc,
+  ),
+  // The same family led by orange: Se Lei chrome, Quing Yellow panels.
+  "sun-drenched": (
+    "color-scheme": light,
+    "--bg-app": #fffbf0,
+    "--bg-chrome": #fa9058,
+    "--bg-chrome-hi": #ffab7d,
+    "--bg-panel": #fecc64,
+    "--bg-content": #fffbf0,
+    "--bg-row": #fff4d9,
+    "--bg-row-alt": #fdeec2,
+    "--bg-hover": #f9e4ae,
+    "--bg-active": #f7e2b6,
+    "--bg-selected": #fecc64,
+    "--selected-line": #7a4a0e,
+    "--bg-input": #fffdf6,
+    "--border": #ecd9ae,
+    "--border-strong": #cfb37c,
+    "--text": #5a3a10,
+    "--text-dim": #8b6430,
+    "--text-muted": #a98f66,
+    "--accent": #b45309,
+    "--accent-strong": #d96c1e,
+    "--accent-soft": rgb(180 83 9 / 13%),
+    "--accent-line": rgb(180 83 9 / 41%),
+    "--danger": #c2492e,
+    "--star": #b07c1e,
+    "--star-dim": #d9c49a,
+    "--warn": #a06a14,
+    "--warn-soft": rgb(160 106 20 / 12%),
+    "--track": #fecc64,
+  ),
+  // Dessert bar (the user's cake-board swatches): vanilla base, daisy
+  // chrome, Senga Sengana red as the accent.
+  "vanilla-cream": (
+    "color-scheme": light,
+    "--bg-app": #fff8e0,
+    "--bg-chrome": #fee08e,
+    "--bg-chrome-hi": #ffecb0,
+    "--bg-panel": #fff3c4,
+    "--bg-content": #fff8e0,
+    "--bg-row": #fffaf0,
+    "--bg-row-alt": #fdf2da,
+    "--bg-hover": #f8e9c2,
+    "--bg-active": #f7e6c8,
+    "--bg-selected": #fee08e,
+    "--selected-line": #b30008,
+    "--bg-input": #fffdf4,
+    "--border": #eadfae,
+    "--border-strong": #c9b87c,
+    "--text": #4a2c1e,
+    "--text-dim": #7d5a44,
+    "--text-muted": #a3886f,
+    "--accent": #b30008,
+    "--accent-strong": #d42020,
+    "--accent-soft": rgb(179 0 8 / 12%),
+    "--accent-line": rgb(179 0 8 / 41%),
+    "--danger": #b30008,
+    "--star": #b07c1e,
+    "--star-dim": #d8c89c,
+    "--warn": #a06a14,
+    "--warn-soft": rgb(160 106 20 / 12%),
+    "--track": #fee08e,
+  ),
+  // Kiwi Colada: kiwi chrome, Tropicana green accent, vanilla base.
+  "kiwi-colada": (
+    "color-scheme": light,
+    "--bg-app": #fbfbe8,
+    "--bg-chrome": #c1d653,
+    "--bg-chrome-hi": #d3e37a,
+    "--bg-panel": #e4ecab,
+    "--bg-content": #fbfbe8,
+    "--bg-row": #f6f8dc,
+    "--bg-row-alt": #eef3c6,
+    "--bg-hover": #e4ecab,
+    "--bg-active": #e8efb6,
+    "--bg-selected": #c1d653,
+    "--selected-line": #4a6110,
+    "--bg-input": #fdfdf0,
+    "--border": #d8df9e,
+    "--border-strong": #adb45f,
+    "--text": #33410e,
+    "--text-dim": #5d6b2c,
+    "--text-muted": #84905a,
+    "--accent": #769f13,
+    "--accent-strong": #8fbc22,
+    "--accent-soft": rgb(118 159 19 / 13%),
+    "--accent-line": rgb(118 159 19 / 42%),
+    "--danger": #b30008,
+    "--star": #b07c1e,
+    "--star-dim": #c2c99a,
+    "--warn": #97701a,
+    "--warn-soft": rgb(151 112 26 / 12%),
+    "--track": #c1d653,
+  ),
+);
+
+// The runtime switch is untouched: these are still custom properties.
+//
+// `--danger-line` / `--danger-soft` are derived from each theme's own
+// `--danger`, because they used to be hardcoded to the base pink: on gruvbox
+// (red #fb4934) the border stayed pale rose while the text went dark red.
+$danger-fallback: #e06c75;
+
+@each $name, $tokens in $themes {
+  :root[data-theme="#{$name}"] {
+    @each $property, $value in $tokens {
+      #{$property}: $value;
+    }
+    $danger: map.get($tokens, "--danger");
+    @if $danger == null {
+      $danger: $danger-fallback;
+    }
+    --danger-line: #{rgba($danger, 0.45)};
+    --danger-soft: #{rgba($danger, 0.1)};
+  }
+}
+
+/* Context menus (local and server libraries share the skin). */
+.ctx-menu {
+  animation: surface-in var(--dur-fast) var(--ease);
+  position: fixed;
+  z-index: 50;
+  min-width: 10.4rem;
+  display: flex;
+  flex-direction: column;
+  padding: 0.25rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--bg-panel);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 55%);
+}
+
+.ctx-menu button {
+  text-align: left;
+  padding: 0.4rem 0.6rem;
+  background: transparent;
+  border: 0;
+  color: var(--text);
+  border-radius: var(--radius);
+  cursor: pointer;
+  font: inherit;
+}
+
+.ctx-menu button:hover {
+  background: var(--bg-hover);
+}
+
+/* Header row for menus that act on a whole selection. */
+.ctx-title {
+  padding: 0.3rem 0.6rem;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+/* Track rows shared by the album blocks and the covers expander: the same
+   component contract painted by one set of classes (a "fusion", not copies). */
+.at-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.at-track {
+  display: grid;
+  grid-template-columns: 1.8rem minmax(0, 1fr) 4.4rem;
+  gap: 0.4rem;
+  align-items: center;
+  width: 100%;
+  height: var(--row-h);
+  padding: 0 0.4rem;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.at-track:hover {
+  background: var(--bg-hover);
+  /* The background alone differs a few RGB points from the row colour: the
+     border is what makes the pointer visible on every theme. */
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+
+.at-track.playing {
+  background: var(--bg-active);
+  @include selected-bar(var(--accent));
+  color: var(--accent-strong);
+}
+
+.at-track.active {
+  background: var(--bg-selected);
+  color: var(--accent-strong);
+}
+
+.at-track.selected {
+  background: var(--bg-active);
+  @include selected-bar(var(--accent));
+}
+
+.at-track.active:hover {
+  @include focus-ring(var(--text-dim));
+}
+
+.at-track.selected:hover {
+  box-shadow: inset 2px 0 0 var(--accent), inset 0 0 0 2px var(--text-dim);
+}
+
+.at-num {
+  text-align: right;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.at-title {
+  @include ellipsis;
+}
+
+.at-dur {
+  text-align: right;
+  white-space: nowrap;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}

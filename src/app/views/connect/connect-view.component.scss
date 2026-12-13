@@ -1,0 +1,89 @@
+.connect {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2.5rem 1rem;
+  gap: 1.2rem;
+}
+
+.connect h1 {
+  font-size: 1.4rem;
+  margin: 0;
+}
+
+.connect .hint {
+  max-width: 24rem;
+  opacity: 0.75;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  width: 100%;
+  max-width: 22rem;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+label span {
+  font-size: 0.85rem;
+  opacity: 0.85;
+}
+
+input,
+button {
+  font: inherit;
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-chrome-hi);
+  color: var(--text);
+}
+
+input:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 1px;
+}
+
+.ng-invalid.ng-touched input {
+  border-color: var(--danger);
+}
+
+button {
+  align-self: flex-end;
+  background: var(--accent);
+  border: none;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.problem {
+  color: var(--danger);
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+/* Token pass: framed connect card. */
+.connect { padding: 2rem 1rem; }
+.connect form {
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-panel);
+  box-shadow: var(--shadow);
+}
+.connect h1 {
+  font-size: 1.25rem;
+  letter-spacing: 0.01em;
+}
+.connect .hint { color: var(--text-dim); font-size: var(--fs-small); }

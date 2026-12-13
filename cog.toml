@@ -1,0 +1,11 @@
+# Cocogitto config for musicbeebeat (Conventional Commits release bump).
+# Story: feat → minor, fix → patch; docs/chore/ci do NOT bump (by design).
+# The release.yml workflow skips its dance when no bump is produced,
+# and skips commits starting with 'chore(version)' (the default bump commit).
+from_latest_tag = true
+ignore_merge_commits = true
+
+[changelog]
+path = "CHANGELOG.md"
+authors = ["White Knight"]
+tag_prefix = "v"

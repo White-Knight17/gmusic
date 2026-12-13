@@ -1,0 +1,76 @@
+<section class="album">
+  <header class="head">
+    @if (coverUrl(); as url) {
+      <img [src]="url" [alt]="'Cover of ' + (album()?.title ?? '')" />
+    } @else {
+      <div class="cover placeholder" aria-hidden="true"></div>
+    }
+    <div class="meta">
+      <h1>{{ album()?.title }}</h1>
+      @if (artistName()) {
+        <p class="muted">{{ artistName() }} — {{ totalDuration() }}</p>
+      }
+    </div>
+  </header>
+
+  <div class="album-actions">
+    <button type="button" (click)="playAll()">{{ i18n.t('album.playAll') }}</button>
+    <button type="button" (click)="shuffleAll()">{{ i18n.t('album.shuffle') }}</button>
+    <select [value]="chosenPlaylist()" (change)="chosenPlaylist.set($any($event.target).value)"
+      aria-label="Playlist">
+      <option value="">{{ i18n.t('album.addToPlaylist') }}</option>
+      @for (p of playlists(); track p.id) {
+        <option [value]="p.id">{{ p.name }}</option>
+      }
+      <option value="__new">{{ i18n.t('album.newPlaylist') }}</option>
+    </select>
+    <button type="button" (click)="addAlbumToPlaylist()" [disabled]="!chosenPlaylist()">{{ i18n.t('common.add') }}</button>
+    @if (addNote(); as note) {
+      <span class="ok">{{ note }}</span>
+    }
+  </div>
+
+  @if (problem(); as e) {
+    <p class="problem" role="alert">{{ i18n.t('album.loadError') }} {{ e }}</p>
+  }
+  @if (loading()) {
+    <p class="muted">{{ i18n.t('common.loading') }}</p>
+  }
+
+  @for (disc of discs(); track disc.disc) {
+    @if (discs().length > 1) {
+      <h3 class="disc-head">
+        {{ i18n.t('album.disc', { number: disc.disc }) }}
+        <span class="disc-meta">{{ disc.songs.length }} · {{ fmtDiscDuration(disc.duration) }}</span>
+      </h3>
+    }
+    <ol class="tracks" data-claims-arrow-keys>
+      @for (s of disc.songs; track s.id) {
+        <li [class.selected]="selected().has(s.id)" (click)="onRowClick($event, s)"
+          (contextmenu)="openMenu($event, s)"
+          (keydown.arrowdown)="moveRow($event, 1)" (keydown.arrowup)="moveRow($event, -1)">
+          <button type="button" class="play" (click)="playTrack(album()!, s)" [attr.aria-label]="i18n.t('local.play') + ' ' + s.title">
+            <app-icon name="play" [size]="12" [fill]="true" />
+          </button>
+          <span class="num">{{ s.track ?? '' }}</span>
+          <span class="name">{{ s.title }}</span>
+          <span class="dur">{{ fmt(s.duration) }}</span>
+          <button type="button" class="star" (click)="toggleStar(s.id)"
+            [attr.aria-label]="i18n.t('col.rating') + ' ' + s.title"><app-icon name="star" [size]="12" [fill]="starred().has(s.id)" /></button>
+          <button type="button" class="mini" (click)="addSongToPlaylist(s)" [title]="i18n.t('album.addTrack')" [attr.aria-label]="i18n.t('album.addTrack')">＋P</button>
+          <button type="button" class="mini" (click)="playNextSong(s)" [title]="i18n.t('album.playNext')" [attr.aria-label]="i18n.t('album.playNext')">⏭+</button>
+          <button type="button" class="mini" (click)="enqueueSong(s)" [title]="i18n.t('album.enqueue')" [attr.aria-label]="i18n.t('album.enqueue')">+Q</button>
+        </li>
+      }
+    </ol>
+  }
+  @if (menu(); as m) {
+    <div class="ctx-menu" role="menu" [style.left.px]="m.x" [style.top.px]="m.y" (click)="$event.stopPropagation()">
+      <button type="button" role="menuitem" [attr.aria-label]="i18n.t('local.play')" aria-label="{{ i18n.t('local.play') }}" (click)="menuPlay()"><app-icon name="play" [size]="12" [fill]="true" /> {{ i18n.t('local.play') }}</button>
+      <button type="button" role="menuitem" aria-label="{{ i18n.t('album.playNext') }}" (click)="menuPlayNext()"><app-icon name="skip-forward" [size]="12" /> {{ i18n.t('album.playNext') }}</button>
+      <button type="button" role="menuitem" aria-label="{{ i18n.t('album.enqueue') }}" (click)="menuEnqueue()"><app-icon name="plus" [size]="12" /> {{ i18n.t('album.enqueue') }}</button>
+      <button type="button" role="menuitem" aria-label="{{ i18n.t('np.star') }}" (click)="menuStar()"><app-icon name="star" [size]="12" /> {{ i18n.t('np.star') }}</button>
+      <button type="button" role="menuitem" aria-label="{{ i18n.t('album.addTrack') }}" (click)="menuAddToPlaylist()"><app-icon name="plus" [size]="12" /> {{ i18n.t('album.addTrack') }}</button>
+    </div>
+  }
+</section>

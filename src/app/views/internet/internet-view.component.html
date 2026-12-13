@@ -1,0 +1,97 @@
+<section class="internet">
+  <header class="head">
+    <h1>{{ i18n.t('internet.title') }}</h1>
+    <span class="view-toggle" role="group">
+      <button type="button" [class.on]="source() === 'audius'" (click)="setSource('audius')"
+        data-source="audius">{{ i18n.t('internet.source.audius') }}</button>
+      <button type="button" [class.on]="source() === 'soundcloud'" (click)="setSource('soundcloud')"
+        data-source="soundcloud">{{ i18n.t('internet.source.soundcloud') }}</button>
+    </span>
+    <span class="grow"></span>
+    <span class="badge">{{ i18n.t('internet.optional') }}</span>
+  </header>
+
+  @if (source() === 'soundcloud' && !configured()) {
+    <div class="setup">
+      <p class="setup-title"><app-icon name="info" [size]="14" /> {{ i18n.t('internet.notConfigured') }}</p>
+      <p class="muted">{{ i18n.t('internet.howTo') }}</p>
+      <p class="muted">{{ i18n.t('internet.noDownload') }}</p>
+      <button type="button" class="primary" (click)="openSoundcloudSignup()">
+        <app-icon name="link" [size]="12" /> {{ i18n.t('internet.registerApp') }}
+      </button>
+    </div>
+  } @else {
+    <form class="search-bar" (submit)="search(); $event.preventDefault()">
+      <input
+        type="search"
+        [placeholder]="placeholder()"
+        [value]="query()"
+        (input)="query.set($any($event.target).value)"
+        [name]="source() + '-query'"
+        autocomplete="off"
+        [attr.aria-label]="placeholder()"
+      />
+      <button type="submit" [disabled]="searching()">
+        {{ i18n.t(searching() ? 'common.loading' : 'internet.search') }}
+      </button>
+    </form>
+  }
+
+  @if (problem(); as e) {
+    <p class="problem" role="alert">{{ e }}</p>
+  }
+
+  @if (source() === 'audius') {
+    <div class="rows">
+      @if (trendingHeading(); as heading) {
+        <p class="section-title">{{ heading }}</p>
+      }
+      @for (track of audiusTracks(); track track.id) {
+        <div class="row aud-row" [class.selected]="selected().has(track.id)"
+          (click)="onRowClick($event, track.id)" (contextmenu)="openMenu($event, track.id)">
+          <button type="button" class="play"
+            [disabled]="!track.streamable || opening() !== null">
+            <app-icon [name]="opening() === track.id ? 'pause' : 'play'" [size]="12"
+              [fill]="opening() !== track.id" />
+            <span class="name">{{ track.title }}</span>
+            <span class="muted">{{ track.artist }}</span>
+          </button>
+          <span class="dur">{{ fmt(track.duration_secs) }}</span>
+        </div>
+      } @empty {
+        <p class="muted">
+          {{ i18n.t(audiusFailed() ? 'internet.audiusError' : (searching() ? 'common.loading' : 'internet.audiusEmpty')) }}
+        </p>
+      }
+    </div>
+  } @else {
+    <div class="rows">
+      @for (track of results(); track track.id) {
+        <div class="row sc-row" [class.selected]="selected().has(track.id)"
+          (click)="onRowClick($event, track.id)" (contextmenu)="openMenu($event, track.id)">
+          <button type="button" class="play" [disabled]="opening() !== null">
+            <app-icon [name]="opening() === track.id ? 'pause' : 'play'" [size]="12" [fill]="opening() !== track.id" />
+            <span class="name">{{ track.title }}</span>
+            <span class="muted">{{ track.artist }}</span>
+            @if (track.preview) {
+              <span class="preview">{{ i18n.t('internet.preview') }}</span>
+            }
+          </button>
+          <span class="dur">{{ fmt(track.duration_secs) }}</span>
+        </div>
+      } @empty {
+        @if (configured()) {
+          <p class="muted">{{ i18n.t('internet.empty') }}</p>
+        }
+      }
+    </div>
+  }
+
+  @if (menu(); as m) {
+    <div class="ctx-menu" role="menu" [style.left.px]="m.x" [style.top.px]="m.y" (click)="$event.stopPropagation()">
+      <button type="button" role="menuitem" (click)="menuPlay()">
+        <app-icon name="play" [size]="12" [fill]="true" /> {{ i18n.t('local.play') }}
+      </button>
+    </div>
+  }
+</section>

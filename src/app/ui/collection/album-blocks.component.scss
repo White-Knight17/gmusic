@@ -1,0 +1,253 @@
+@use 'mixins' as *;
+
+/* MusicBee "Album and Tracks" panel */
+:host {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.at-blocks {
+  animation: fade-slide-in var(--dur-med) var(--ease);
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.at-center {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.6rem 0.9rem 1.5rem;
+}
+
+/* Stand-in geometry of a block whose rows are not in the DOM.
+   Two stand-ins come from the same numbers: `content-visibility: auto` keeps
+   off-screen blocks out of layout and paint (a block that has mounted its rows
+   and scrolled away costs nothing), and `.pending` holds the block's height
+   while its rows do not exist yet. Both must be the height the block paints
+   with, or the scrollbar jumps while the list is scrolled. These are the
+   numbers the rules below paint with, in `--row-h` units for the rows. */
+.at-blocks {
+  /* The album facts beside the art: the title line, the meta line with its
+     margins and the action buttons. Taller than the art at the small size, so
+     the header is whichever of the two wins. */
+  --at-facts: calc(1.3rem * 1.4 + 0.75rem + var(--fs-small) * 1.4 + 26px);
+  --at-block-head: calc(max(9rem, var(--at-facts)) + 0.45rem);
+  /* One disc's grid: the space above it, the column head's padding twice, its
+     10px label at the body's 1.4 line height, and its rule. */
+  --at-grid-head: calc(0.35rem + 0.4rem + 10px * 1.4 + 1px);
+  /* A disc heading (`Disc N`), which every disc of a multi-disc album paints:
+     its own margins and a 10.5px line. */
+  --at-disc-head: calc(0.65rem + 10.5px * 1.4);
+}
+
+.at-blocks.art-small {
+  --at-block-head: calc(max(5rem, var(--at-facts)) + 0.45rem);
+}
+
+.at-blocks.art-large {
+  --at-block-head: calc(max(13rem, var(--at-facts)) + 0.45rem);
+}
+
+.at-album {
+  /* Everything this block paints, without its own padding: the header, one
+     `--row-h` row per painted row, one grid head per disc and a heading per
+     disc of a multi-disc album (a single-disc album paints none).
+
+     Declared on the block itself on purpose: `var()` inside a custom property
+     is substituted where that property is computed, so this only sees the
+     `--at-rows` the component sets on this very element. It is used twice — as
+     the size the block stands in with while the browser skips it, and as the
+     height it holds while its rows are not mounted yet — so it is written once
+     and both stand-ins come from the block's own numbers. */
+  --at-stand-in: calc(
+    var(--at-block-head) + var(--at-rows, 0) * var(--row-h) + var(--at-discs, 1) * var(--at-grid-head) +
+      var(--at-disc-heads, 0) * var(--at-disc-head)
+  );
+  /* The block's own padding and its bottom rule: a contain-intrinsic size is a
+     content-box size, so the box that holds this content is this much taller.
+     The last block of the panel paints no rule. */
+  --at-block-pad: calc(0.6rem + 1px);
+  padding-bottom: 0.6rem;
+  margin-bottom: 0.7rem;
+  border-bottom: 1px solid var(--border);
+
+  /* Skip layout and paint for the blocks that are off screen, and say what
+     they measure while skipped (see `--at-stand-in`). `auto` also makes the
+     browser remember the real height once a block has been painted, so
+     scrolling back up is exact. The album title is assumed to fit on one line;
+     a wrapped title is the one case the stand-in comes up short, and it
+     corrects itself on first paint. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto var(--at-stand-in);
+}
+
+/* Rows are mounted when the block comes near the scroller (see the component),
+   so a block that is waiting for them paints its header only. It must still
+   occupy the height its rows will give it: the placeholder is the same number
+   the skipped block stands in with, plus the block's own padding and rule. That
+   keeps `scrollHeight` identical whether the block is mounted or not, so the
+   scrollbar never jumps, and it still holds on an engine without
+   `content-visibility`. Wrapped titles still grow the block (min, not height). */
+.at-album.pending {
+  min-height: calc(var(--at-stand-in) + var(--at-block-pad));
+}
+
+.at-album:last-child {
+  --at-block-pad: 0.6rem;
+  border-bottom: 0;
+}
+
+.at-album-head {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-end;
+  padding-bottom: 0.45rem;
+}
+
+.at-cover {
+  width: 9rem;
+  height: 9rem;
+  flex: none;
+  object-fit: cover;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow);
+  background: var(--bg-chrome);
+}
+
+.at-cover.placeholder {
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+  font-size: 2rem;
+}
+
+.at-blocks.art-small .at-cover {
+  width: 5rem;
+  height: 5rem;
+}
+
+.at-blocks.art-large .at-cover {
+  width: 13rem;
+  height: 13rem;
+}
+
+.at-album-info h2 {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+
+/* Header facts align in columns: scanning down the panel compares the same
+   number across albums instead of reading a sentence per album. */
+.at-album-meta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 3.5rem 6rem 5rem 5rem;
+  align-items: baseline;
+  gap: 0 0.6rem;
+  margin: 0.25rem 0 0.5rem;
+  color: var(--text-dim);
+  font-size: var(--fs-small);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.at-album-meta .m-artist {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.at-album-meta .m-year,
+.at-album-meta .m-tracks,
+.at-album-meta .m-dur {
+  text-align: right;
+}
+
+.at-actions {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.at-play {
+  height: 26px;
+  padding: 0 0.7rem;
+}
+
+/* No global reset exists: without border-box the second column's left padding
+   and border push the grid wider than its container and clip the duration. */
+.at-grid,
+.at-grid * {
+  box-sizing: border-box;
+}
+
+.at-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 1rem;
+  padding-top: 0.35rem;
+}
+
+/* A visible gutter between the two halves of an album. */
+.at-col + .at-col {
+  border-left: 1px solid var(--border);
+  padding-left: 1rem;
+}
+
+.at-grid + .at-grid {
+  margin-top: 0.45rem;
+}
+
+.at-disc {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0.55rem 0 0.1rem;
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-muted);
+}
+
+.at-disc::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.at-col {
+  min-width: 0;
+}
+
+.at-col-head {
+  display: grid;
+  /* Wide enough for the "Duración" label, which is longer than any time. */
+  grid-template-columns: 1.8rem minmax(0, 1fr) 4.4rem;
+  gap: 0.4rem;
+  padding: 0.2rem 0.4rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.at-center .empty {
+  margin-top: 1.5rem;
+  text-align: center;
+}
+
+@media (max-width: 900px) {
+  .at-grid {
+    grid-template-columns: 1fr;
+  }
+}

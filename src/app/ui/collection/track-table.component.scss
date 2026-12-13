@@ -1,0 +1,338 @@
+@use 'mixins' as *;
+
+/* Track table: headers, column filters, rows, groups and windowed spacers. */
+:host {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.table-scroll {
+  /* Opacity only: this element is the scroll container, and a translate
+     on it moves the content itself (the panel looked like it jumped). */
+  animation: fade-in var(--dur-med) var(--ease);
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.table-scroll .grid {
+  min-width: 760px;
+}
+
+.grid .fname {
+  max-width: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.78rem;
+  opacity: 0.75;
+}
+
+.stars-col {
+  white-space: nowrap;
+  width: 6.2rem;
+}
+
+.star {
+  background: transparent;
+  border: 0;
+  padding: 0 0.05rem;
+  font-size: 0.9rem;
+  line-height: 1;
+  color: var(--star-dim);
+  cursor: pointer;
+}
+
+.star.on {
+  color: var(--star);
+}
+
+.star:hover {
+  color: var(--star);
+}
+
+.col-filters td {
+  padding: 0 0.35rem 0.25rem;
+  background: var(--bg-chrome);
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.col-filters input {
+  width: 100%;
+  min-width: 5rem;
+  height: 22px;
+  padding: 0 0.35rem;
+  font-size: 11.5px;
+}
+
+.grid.comfortable td {
+  height: 32px;
+  font-size: 13px;
+}
+
+.grid.comfortable th {
+  padding-top: 0.3rem;
+  padding-bottom: 0.3rem;
+}
+
+.grid {
+  border-collapse: collapse;
+  /* Fixed layout: declared widths win, long cells ellipsize and the columns
+     never drift depending on the longest file name in view. */
+  table-layout: fixed;
+  width: 100%;
+  min-width: 46rem;
+  font-size: 12.5px;
+}
+
+.grid th.check,
+.grid td.check {
+  width: 2rem;
+  padding-right: 0;
+}
+
+.grid th.num,
+.grid td.num {
+  width: 2.4rem;
+}
+
+.grid th.art-col,
+.grid td.art-col {
+  width: 2.2rem;
+  padding: 0 0.2rem;
+}
+
+.grid th.stars-col,
+.grid td.stars-col {
+  width: 6rem;
+  white-space: nowrap;
+}
+
+.grid th.dur,
+.grid td.dur {
+  width: 5.6rem;
+  text-align: right;
+}
+
+.grid th.col-file {
+  width: 13%;
+}
+
+.grid th.col-artist {
+  width: 15%;
+}
+
+.grid th.col-album {
+  width: 16%;
+}
+
+.grid th.col-year {
+  width: 3.6rem;
+}
+
+.grid th.col-genre {
+  width: 8rem;
+}
+
+.grid th {
+  background: var(--bg-chrome);
+  text-align: left;
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  padding: 0.2rem 0.55rem;
+  border-bottom: 1px solid var(--border-strong);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.grid th:hover {
+  color: var(--text);
+}
+
+.grid td {
+  height: var(--row-h);
+  padding: 0 0.55rem;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.grid tbody tr {
+  cursor: pointer;
+  /* Hover is instant on purpose: a 110 ms fade leaves the previous row lit
+     while the pointer is already on the next one. */
+}
+
+.grid tbody tr:nth-child(even) {
+  background: var(--bg-row-alt);
+}
+
+.grid tbody tr:hover {
+  background: var(--bg-hover);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+
+.grid tbody tr.playing {
+  background: var(--bg-active);
+  @include selected-bar(var(--accent));
+  color: var(--accent-strong);
+}
+
+.grid .num {
+  width: 2.4rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.grid .dur {
+  width: 4.5rem;
+  text-align: right;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Marked row: single click selects the row, double click plays it. */
+.grid tbody tr.active {
+  background: var(--bg-selected);
+  @include selected-bar(var(--accent));
+}
+
+.grid tbody tr.selected {
+  background: var(--bg-selected);
+  @include selected-bar;
+}
+
+/* Hover has to stay visible on a selected row: the background already means
+   "selected", so the pointer is shown with a ring instead of replacing it. */
+.grid tbody tr.selected:hover,
+.grid tbody tr.active:hover {
+  box-shadow: inset 2px 0 0 var(--selected-line), inset 0 0 0 2px var(--text);
+}
+
+.grid .check {
+  width: 2rem;
+  text-align: center;
+}
+
+.grid .check input {
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.edit-btn {
+  margin-left: 0.4rem;
+  font-size: 0.75rem;
+  padding: 0.05rem 0.3rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.25rem;
+  background: var(--bg-chrome);
+  color: var(--text-dim);
+  cursor: pointer;
+}
+
+.edit-btn:hover {
+  color: var(--accent-strong);
+  border-color: var(--accent-line);
+}
+
+.col-filters select {
+  width: 100%;
+  min-height: 22px;
+  padding: 0 0.2rem;
+  font-size: 11px;
+  line-height: 1.15;
+}
+
+.grid .art-col img {
+  width: 22px;
+  height: 22px;
+  object-fit: cover;
+  border-radius: 2px;
+  border: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.group-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  height: var(--row-h);
+  padding: 0 0.6rem;
+  border-left: 2px solid var(--accent);
+  font-size: 12.5px;
+}
+
+.group-name {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.group-artist {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.group-count {
+  flex: none;
+  padding: 0 0.45rem;
+  line-height: 16px;
+  font-size: 11px;
+  font-weight: 500;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  color: var(--text-dim);
+}
+
+.grid.comfortable .group-row td {
+  height: 32px;
+}
+
+/* Flexible columns: percentages of the table, the fixed ones above keep their
+   pixel size and everything left over is shared proportionally. */
+.grid th.col-title {
+  width: 21%;
+}
+
+/* Optional album-art column in the flat list */
+.grid .art-col {
+  width: 30px;
+  padding: 0 0.25rem;
+  text-align: center;
+}
+
+/* Group header: the cell MUST stay a table cell (flexing it makes WebKit give
+   the first column all the leftover width); the div inside does the layout. */
+.grid .group-row td {
+  height: var(--row-h);
+  padding: 0;
+  background: var(--bg-chrome-hi);
+  border-top: 1px solid var(--border-strong);
+  border-bottom: 1px solid var(--border);
+}
+
+/* Windowed rendering: spacer rows keep the scrollbar honest. */
+.grid .pad-row td {
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  pointer-events: none;
+}
+
+/* Flagged rows (the Inbox's already-processed files): still readable, clearly
+   set aside. Colour and opacity only, never layout. */
+.grid tbody tr.is-processed td {
+  opacity: 0.55;
+}
+
+.grid tbody tr.is-processed td:first-child {
+  opacity: 1;
+}

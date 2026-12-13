@@ -1,0 +1,341 @@
+@use 'mixins' as *;
+
+/* MusicBee "Album Covers" layout: a grid of covers, click to select. */
+:host {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.cover-grid,
+.cover-grid * {
+  box-sizing: border-box;
+}
+
+.cover-grid {
+  /* Opacity only: this element is the scroll container, and a translate
+     on it moves the content itself (the panel looked like it jumped). */
+  animation: fade-in var(--dur-med) var(--ease);
+}
+
+/* No transition and no transform on hover: a card that shifts a pixel under
+   the pointer makes the hover state flicker, and it reads as lag. */
+
+.cover-art img {
+  transition: opacity var(--dur-med) var(--ease);
+}
+
+.cover-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 0.85rem;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  /* Vertical padding is bound by the component (it reserves the rows that are
+     windowed out); only the sides are static. */
+  padding: 0 0.9rem;
+  align-content: start;
+  /* The expander overlay anchors HERE: without it, the absolute overlay
+     attaches to an ancestor and spans the whole panel width. */
+  position: relative;
+}
+
+.cover-grid.small {
+  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+}
+
+.cover-grid.large {
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+}
+
+.cover-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+  padding: 0.35rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  cursor: pointer;
+  outline: none;
+}
+
+.cover-card:hover {
+  background: var(--bg-hover);
+}
+
+/* A marked cover keeps its selection colour, so the pointer needs a ring. */
+.cover-card.on:hover {
+  box-shadow: inset 0 0 0 2px var(--text);
+}
+
+.cover-card:focus-visible,
+.cover-card.on {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+
+/* The inline expander is an OVERLAY anchored just below its own cover: the
+   grid never reflows (covers keep their exact positions — no half-empty
+   rows), the accordion slide animates only the overlay, and the grid
+   reserves scroll room below so a last-row expander stays reachable. */
+.cover-expander {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  z-index: 5;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--bg-panel);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 55%);
+  display: grid;
+  grid-template-rows: 1fr;
+  animation: accordion-open var(--dur-med) var(--ease);
+}
+
+.expander-clip {
+  overflow: hidden;
+  min-height: 0;
+  padding: 0.45rem 0.5rem;
+}
+
+.expander-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-width: 0;
+  margin: 0 0 0.45rem;
+  padding: 0 0 0.4rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.expander-heading {
+  min-width: 0;
+  flex: 1;
+}
+
+.expander-title {
+  margin: 0;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 650;
+  @include ellipsis;
+}
+
+.expander-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.65rem;
+  margin-top: 0.15rem;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.expander-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex: none;
+}
+
+.cover-expander .expander-add-to-playlist {
+  min-height: 24px;
+  padding: 0 0.5rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--bg-hover);
+  color: var(--text);
+  font-size: 11px;
+}
+
+.cover-expander .expander-add-to-playlist:hover {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.expander-rows {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.2rem 1.2rem;
+  align-items: start;
+}
+
+@keyframes accordion-open {
+  from {
+    grid-template-rows: 0fr;
+  }
+  to {
+    grid-template-rows: 1fr;
+  }
+}
+
+.cover-expander .at-track {
+  height: calc(var(--row-h) - 4px);
+}
+
+.cover-expander .expander-close {
+  position: absolute;
+  top: 0.15rem;
+  right: 0.2rem;
+  z-index: 2;
+  min-width: 0;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-panel);
+  color: var(--text-dim);
+}
+
+.cover-expander .expander-header .expander-close {
+  position: static;
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: var(--bg-hover);
+}
+
+.cover-expander .expander-close:hover {
+  color: var(--text);
+  background: var(--bg-hover);
+}
+
+.cover-art {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-chrome);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+
+.cover-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cover-art .placeholder {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: var(--text-muted);
+}
+
+.cover-play {
+  position: absolute;
+  right: 0.35rem;
+  bottom: 0.35rem;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  background: rgb(0 0 0 / 62%);
+  color: #fff;
+  opacity: 0;
+  transition: opacity var(--dur-xs) var(--ease);
+}
+
+.cover-card:hover .cover-play,
+.cover-card.on .cover-play,
+.cover-play:focus-visible {
+  opacity: 1;
+}
+
+/* Name and average share ONE line: the card must not grow when an album has
+   stars, so the grid never reflows (the grid measures its row pitch). */
+.cover-line {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  margin-top: 0.15rem;
+  min-width: 0;
+}
+
+.cover-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  @include ellipsis;
+}
+
+/* Same line, muted: colour and tabular digits only — no width that jumps. */
+.cover-rating {
+  flex: none;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cover-meta {
+  font-size: 11px;
+  color: var(--text-muted);
+  @include ellipsis;
+}
+
+.cover-grid .at-more {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+/* Server libraries also offer "open the album" (the local one drills down by
+   selection instead). */
+button.cover-name {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+button.cover-name:hover {
+  color: var(--accent-strong);
+  text-decoration: underline;
+}
+
+.cover-open {
+  position: absolute;
+  left: 0.35rem;
+  bottom: 0.35rem;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  background: rgb(0 0 0 / 62%);
+  color: #fff;
+  opacity: 0;
+  transition: opacity var(--dur-xs) var(--ease);
+}
+
+.cover-card:hover .cover-open,
+.cover-open:focus-visible {
+  opacity: 1;
+}
+
+.cover-grid .empty {
+  grid-column: 1 / -1;
+  padding: 0.6rem;
+}

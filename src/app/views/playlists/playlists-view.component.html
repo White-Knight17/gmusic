@@ -1,0 +1,221 @@
+<section class="pl" (click)="closeCardMenu()">
+  @if (selected(); as sel) {
+    <header class="detail-head">
+      <div class="detail-title">
+        <h2>{{ sel.name }}</h2>
+        <span class="muted">{{ i18n.t('playlists.count', { count: sel.trackCount }) }}</span>
+      </div>
+      <button type="button" class="primary" (click)="playAt(sel.entries, 0)" [disabled]="!sel.entries.length">
+        <app-icon name="play" [size]="12" [fill]="true" /> {{ i18n.t('playlists.playAll') }}
+      </button>
+    </header>
+
+    @if (!sel.entries.length) {
+      <p class="muted empty">{{ i18n.t('playlists.empty') }}</p>
+    } @else {
+      <ol class="tracks">
+        @for (track of sel.entries; track track.id; let i = $index) {
+          <li class="track" [class.active]="activeTrack() === track.id">
+            <button type="button" class="track-main" (click)="onTrackClick(track, i, sel.entries)"
+              (keydown.enter)="playAt(sel.entries, i)"
+              (keydown.arrowdown)="moveRow($event, 1)" (keydown.arrowup)="moveRow($event, -1)">
+              <span class="num">{{ i + 1 }}</span>
+              <span class="title">{{ track.title }}</span>
+              <span class="artist muted">{{ track.artist ?? '' }}</span>
+              <span class="dur muted">{{ fmt(track.duration) }}</span>
+            </button>
+            <span class="row-tools">
+              <button type="button" class="tool" (click)="playNextTrack(track)"
+                [title]="i18n.t('local.playNext')" [attr.aria-label]="i18n.t('local.playNext')">⏭+</button>
+              <button type="button" class="tool" (click)="enqueueTrack(track)"
+                [title]="i18n.t('local.enqueue')" [attr.aria-label]="i18n.t('local.enqueue')">+Q</button>
+            </span>
+            <button
+              type="button"
+              class="remove"
+              [title]="i18n.t('playlists.removeTrack')"
+              [attr.aria-label]="i18n.t('playlists.removeTrack')"
+              (click)="sel.mode === 'local' ? removeLocalTrack(i) : removeServerTrack(i)">
+              <app-icon name="x" [size]="12" />
+            </button>
+          </li>
+        }
+      </ol>
+    }
+  } @else {
+    <header class="pl-head">
+      <button type="button" class="primary" (click)="askCreate()">
+        <app-icon name="plus" [size]="13" /> {{ i18n.t('playlists.new') }}
+      </button>
+
+      <button type="button" class="ghost" (click)="importM3u()" [disabled]="fileBusy()">
+        <app-icon name="folder" [size]="13" /> {{ i18n.t('playlists.importM3u') }}
+      </button>
+
+      <div class="save-queue">
+        <input
+          type="text"
+          [placeholder]="i18n.t('playlists.savePlaceholder')"
+          [value]="newName()"
+          (input)="newName.set($any($event.target).value)"
+          name="new-playlist-name" />
+        <button type="button" (click)="saveQueue('local')" [disabled]="!canSaveLocally() || loading()">
+          {{ i18n.t('playlists.saveLocal') }}
+        </button>
+        <button type="button" (click)="saveQueue('server')" [disabled]="!canSaveQueue() || loading()">
+          {{ i18n.t('playlists.saveServer') }}
+        </button>
+      </div>
+
+      <button type="button" class="ghost" [class.on]="mixerOpen()" (click)="toggleMixer()">
+        <app-icon name="sliders" [size]="13" /> {{ i18n.t('mixer.title') }}
+      </button>
+    </header>
+
+    @if (mixerOpen()) {
+      <div class="mixer">
+        <div class="mixer-row">
+          <label>{{ i18n.t('mixer.count') }}
+            <input type="number" min="1" max="200" [value]="mixCount()"
+              (input)="mixCount.set($any($event.target).valueAsNumber || 1)"
+              aria-label="Mix track count" />
+          </label>
+          <label>{{ i18n.t('mixer.perArtist') }}
+            <input type="number" min="0" max="20" [value]="mixPerArtist()"
+              (input)="mixPerArtist.set($any($event.target).valueAsNumber || 0)"
+              aria-label="Mix tracks per artist" />
+          </label>
+          <input
+            type="text"
+            class="mixer-seed"
+            [placeholder]="i18n.t('mixer.seed')"
+            [value]="mixSeed()"
+            (input)="mixSeed.set($any($event.target).value)"
+            name="mixer-seed" />
+          <button type="button" (click)="createMix()" [disabled]="mixing()">
+            {{ i18n.t(mixing() ? 'common.loading' : 'mixer.create') }}
+          </button>
+        </div>
+        @if (mixNote(); as note) {
+          <p class="ok">{{ note }}</p>
+        }
+      </div>
+    }
+
+    @if (problem(); as e) {
+      <p class="problem" role="alert">{{ e }}</p>
+    }
+
+    @if (fileNote(); as note) {
+      <p class="file-note" role="status">{{ note }}</p>
+    }
+
+    <div class="pl-scroll">
+      <section class="group">
+        <h2>{{ i18n.t('playlists.device') }}</h2>
+        @if (localLists() === null) {
+          <p class="muted"><span class="spinner"></span>{{ i18n.t('common.loading') }}</p>
+        } @else if (!localLists()?.length) {
+          <p class="muted empty">{{ i18n.t('playlists.noLocal') }}</p>
+        } @else {
+          <div class="cards">
+            @for (p of localLists(); track p.id) {
+              <article class="pl-card">
+                <button type="button" class="art" [style.background]="gradient(p.name)" (click)="openLocal(p)">
+                  <span class="initial">{{ initial(p.name) }}</span>
+                </button>
+                <div class="meta">
+                  <span class="name" [title]="p.name">{{ p.name }}</span>
+                  <span class="sub muted">{{ i18n.t('playlists.count', { count: p.tracks.length }) }}</span>
+                </div>
+                <button type="button" class="more" (click)="toggleCardMenu('local:' + p.id, $event)"
+                  [attr.aria-label]="i18n.t('panel.menu')"><app-icon name="more-vertical" [size]="14" /></button>
+                @if (cardMenu() === 'local:' + p.id) {
+                  <div class="card-menu" (click)="$event.stopPropagation()">
+                    <button type="button" (click)="openLocal(p)">{{ i18n.t('playlists.open') }}</button>
+                    <button type="button" (click)="askRenameLocal(p)">{{ i18n.t('common.rename') }}</button>
+                    <button type="button" (click)="exportM3u(p)">{{ i18n.t('playlists.exportM3u') }}</button>
+                    <button type="button" class="danger" (click)="askDeleteLocal(p)">{{ i18n.t('common.delete') }}</button>
+                  </div>
+                }
+              </article>
+            }
+          </div>
+        }
+      </section>
+
+      <section class="group">
+        <h2>{{ i18n.t('playlists.serverSection') }}</h2>
+        @if (serverLists() === null) {
+          <p class="muted"><span class="spinner"></span>{{ i18n.t('common.loading') }}</p>
+        } @else if (!serverLists()?.length) {
+          <p class="muted empty">{{ i18n.t('playlists.noServer') }}</p>
+        } @else {
+          <div class="cards">
+            @for (p of serverLists(); track p.id) {
+              <article class="pl-card">
+                <button type="button" class="art" [style.background]="gradient(p.name)" (click)="openServer(p.id)">
+                  <span class="initial">{{ initial(p.name) }}</span>
+                </button>
+                <div class="meta">
+                  <span class="name" [title]="p.name">{{ p.name }}</span>
+                  <span class="sub muted">{{ i18n.t('playlists.count', { count: p.song_count }) }}</span>
+                </div>
+                <button type="button" class="more" (click)="toggleCardMenu('server:' + p.id, $event)"
+                  [attr.aria-label]="i18n.t('panel.menu')"><app-icon name="more-vertical" [size]="14" /></button>
+                @if (cardMenu() === 'server:' + p.id) {
+                  <div class="card-menu" (click)="$event.stopPropagation()">
+                    <button type="button" (click)="openServer(p.id)">{{ i18n.t('playlists.open') }}</button>
+                    <button type="button" (click)="askRenameServer(p)">{{ i18n.t('common.rename') }}</button>
+                    <button type="button" class="danger" (click)="askDeleteServer(p)">{{ i18n.t('common.delete') }}</button>
+                  </div>
+                }
+              </article>
+            }
+          </div>
+        }
+      </section>
+
+      @if (smartLists()?.length) {
+        <section class="group">
+          <h2>{{ i18n.t('playlists.smart') }}</h2>
+          <div class="cards">
+            @for (p of smartLists(); track p.id) {
+              <article class="pl-card">
+                <button type="button" class="art" [style.background]="gradient(p.name)" (click)="openSmart(p)">
+                  <app-icon name="sliders" [size]="26" />
+                </button>
+                <div class="meta">
+                  <span class="name" [title]="p.name">{{ p.name }}</span>
+                  <span class="sub muted">{{ i18n.t('playlists.rules', { count: p.rules.length }) }}</span>
+                </div>
+                <button type="button" class="more" (click)="toggleCardMenu('smart:' + p.id, $event)"
+                  [attr.aria-label]="i18n.t('panel.menu')"><app-icon name="more-vertical" [size]="14" /></button>
+                @if (cardMenu() === 'smart:' + p.id) {
+                  <div class="card-menu" (click)="$event.stopPropagation()">
+                    <button type="button" (click)="openSmart(p)">{{ i18n.t('playlists.open') }}</button>
+                    <button type="button" (click)="editSmart(p)">{{ i18n.t('common.edit') }}</button>
+                    <button type="button" class="danger" (click)="askDeleteSmart(p)">{{ i18n.t('common.delete') }}</button>
+                  </div>
+                }
+              </article>
+            }
+          </div>
+        </section>
+      }
+    </div>
+  }
+
+  @if (dialog(); as d) {
+    <app-prompt-dialog
+      [mode]="d.mode"
+      [title]="d.title"
+      [message]="d.message"
+      [value]="d.value"
+      [confirmLabel]="d.confirmLabel"
+      [cancelLabel]="i18n.t('common.cancel')"
+      [danger]="d.danger"
+      (confirm)="confirmDialog($event)"
+      (cancel)="cancelDialog()" />
+  }
+</section>

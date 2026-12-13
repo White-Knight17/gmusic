@@ -1,0 +1,86 @@
+<footer class="status" role="status">
+  @if (stats(); as st) {
+    <span>{{ st.files }} · {{ fmtSize(st.bytes) }} · {{ fmtTotal(st.duration_secs) }}</span>
+  } @else {
+    <span class="muted">—</span>
+  }
+  <span class="sep"></span>
+  <span>{{ i18n.t('status.queue', { count: player.queue().length }) }}</span>
+  @if (player.current(); as np) {
+    <span class="sep"></span>
+    <span class="now" [title]="np.title">{{ np.title }}</span>
+  }
+  @if (updates.enabled() && updates.available(); as rel) {
+    <div class="update-wrap">
+      @if (updates.canInstall() || updates.busy()) {
+        <button
+          type="button"
+          class="update"
+          [disabled]="updates.busy()"
+          [title]="
+            updates.restartError()
+              ? i18n.t('updates.restartFailed')
+              : i18n.t('updates.installHint')
+          "
+          (click)="install()"
+        >
+          @switch (updates.state()) {
+            @case ('downloading') {
+              @if (percent(); as pct) {
+                {{ i18n.t('updates.downloading', { percent: pct }) }}
+              } @else {
+                {{ i18n.t('updates.starting') }}
+              }
+            }
+            @case ('installing') {
+              {{ i18n.t('updates.installing') }}
+            }
+            @case ('done') {
+              {{ updates.restartError() ? i18n.t('updates.installed') : i18n.t('updates.restarting') }}
+            }
+            @default {
+              {{ i18n.t('updates.install', { version: rel.version }) }}
+            }
+          }
+        </button>
+      } @else {
+        <button
+          type="button"
+          class="update"
+          [title]="i18n.t('updates.details')"
+          (click)="togglePanel()"
+        >{{ i18n.t('updates.available', { version: rel.version }) }}</button>
+      }
+      @if (updates.restartError(); as err) {
+        <!--
+          The install succeeded and only the relaunch did not (R4-003): the new
+          AppImage is already on disk, so this is its own notice and never the
+          install failure — the user must not download the update again.
+        -->
+        <div class="update-panel">
+          <p class="update-hint">{{ i18n.t('updates.restartFailed') }}</p>
+          <p class="update-title">{{ err }}</p>
+        </div>
+      }
+      @if (panelOpen()) {
+        <div class="update-panel">
+          @if (updates.error(); as err) {
+            <p class="update-error">{{ i18n.t('updates.failed') }}: {{ err }}</p>
+          }
+          @if (updates.command(); as cmd) {
+            <p class="update-title">
+              {{ i18n.t('updates.packageTitle', { version: rel.version }) }}
+            </p>
+            <div class="update-cmd">
+              <code>{{ cmd }}</code>
+              <button type="button" class="update-copy" (click)="copyCommand()">
+                {{ updates.copied() ? i18n.t('updates.copied') : i18n.t('updates.copyCommand') }}
+              </button>
+            </div>
+            <p class="update-hint">{{ i18n.t('updates.packageHint') }}</p>
+          }
+        </div>
+      }
+    </div>
+  }
+</footer>

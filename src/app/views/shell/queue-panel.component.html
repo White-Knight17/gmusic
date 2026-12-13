@@ -1,0 +1,197 @@
+<aside class="queue" aria-label="Panel">
+  <div class="panel-tabs" role="tablist">
+    <button type="button" role="tab" [class.on]="tab() === 'queue'" (click)="setTab('queue')"
+      [attr.aria-selected]="tab() === 'queue'" [title]="i18n.t('panel.queue')"><app-icon name="list" [size]="14" /></button>
+    <button type="button" role="tab" [class.on]="tab() === 'info'" (click)="setTab('info')"
+      [attr.aria-selected]="tab() === 'info'" [title]="i18n.t('panel.info')"><app-icon name="info" [size]="14" /></button>
+    <button type="button" role="tab" [class.on]="tab() === 'lyrics'" (click)="setTab('lyrics')"
+      [attr.aria-selected]="tab() === 'lyrics'" [title]="i18n.t('panel.lyrics')"><app-icon name="mic" [size]="14" /></button>
+    <button type="button" role="tab" [class.on]="tab() === 'cover'" (click)="setTab('cover')"
+      [attr.aria-selected]="tab() === 'cover'" [title]="i18n.t('panel.cover')"><app-icon name="image" [size]="14" /></button>
+    <button type="button" role="tab" [class.on]="tab() === 'bookmarks'" (click)="setTab('bookmarks')"
+      [attr.aria-selected]="tab() === 'bookmarks'" [title]="i18n.t('panel.bookmarks')"><app-icon name="bookmark" [size]="14" /></button>
+  </div>
+
+  @if (tab() === 'queue') {
+    @let win = queueWindow();
+    @if (player.current(); as np) {
+      <section class="now">
+        @if (cover(); as art) {
+          <img class="np-cover" [class.loading]="coverLoading()" [src]="art" alt="" />
+        }
+        <h2>{{ i18n.t('np.nowPlaying') }}</h2>
+        <p class="title">{{ np.title }}</p>
+        @if (np.artist; as artist) {
+          <p class="muted">{{ artist }}</p>
+        }
+      </section>
+    }
+
+    <section class="upnext">
+      <div class="upnext-head">
+        <div class="upnext-title">
+          <h2>{{ i18n.t('panel.upNext') }}</h2>
+          <button type="button" class="numbering" (click)="toggleNumbering()"
+            [title]="i18n.t('panel.numbering.' + numbering())"
+            [attr.aria-label]="i18n.t('panel.numbering.' + numbering())"
+            [attr.aria-pressed]="numbering() === 'absolute'">
+            {{ numbering() === 'absolute' ? '#' : '1…' }}
+          </button>
+        </div>
+        <span class="sort-tools">
+          <select [value]="sortKey()" (change)="sortQueue($any($event.target).value)"
+            [attr.aria-label]="i18n.t('panel.sortQueue')">
+            <option value="queue">{{ i18n.t('panel.queueOrder') }}</option>
+            <option value="title">{{ i18n.t('col.title') }}</option>
+            <option value="artist">{{ i18n.t('col.artist') }}</option>
+            <option value="album">{{ i18n.t('col.album') }}</option>
+            <option value="duration">{{ i18n.t('col.length') }}</option>
+          </select>
+          <button type="button" (click)="toggleSortDirection()" [title]="i18n.t('panel.sortDirection')">
+            <app-icon [name]="sortAsc() ? 'chevron-up' : 'chevron-down'" [size]="12" />
+          </button>
+        </span>
+      </div>
+      <div class="upnext-list" #queueList (scroll)="onQueueScroll($event)">
+      <!-- Only the rows around the viewport exist (S1). The spacers reserve the
+           rest at the stylesheet's fixed 28px pitch, so the scrollbar keeps
+           representing the whole queue and no row is ever measured. -->
+      <div class="queue-spacer" [style.height.px]="win.padTop" aria-hidden="true"></div>
+      @for (item of win.rows; track item.position) {
+        <button type="button" class="row" [class.played]="item.state === 'played'"
+          [class.playing]="item.state === 'current'"
+          [class.upcoming]="item.state === 'upcoming'"
+          [attr.data-queue-state]="item.state"
+          (click)="playQueued(item.song)" (dblclick)="playQueued(item.song)"
+          [title]="item.song.title + ' · ' + i18n.t('panel.queueState.' + item.state)"
+          [attr.aria-label]="i18n.t('local.play') + ' ' + item.song.title + ' — ' + i18n.t('panel.queueState.' + item.state)">
+          <span class="num">{{ numbering() === 'absolute' || item.state !== 'upcoming' ? item.position : item.relativePosition }}</span>
+          @if (thumbFor(item.song); as art) {
+            <img class="row-cover" [src]="art" alt="" loading="lazy" />
+          } @else {
+            <span class="row-cover placeholder" aria-hidden="true"><app-icon name="music" [size]="11" /></span>
+          }
+          <span class="name">{{ item.song.title }}</span>
+          <span class="dur">{{ fmtDur(item.song.duration ?? 0) }}</span>
+        </button>
+      } @empty {
+        <p class="muted">{{ i18n.t('panel.queueEmpty') }}</p>
+      }
+      <div class="queue-spacer" [style.height.px]="win.padBottom" aria-hidden="true"></div>
+      </div>
+    </section>
+  } @else if (tab() === 'bookmarks') {
+    <section class="bookmarks-section">
+      <h2>{{ i18n.t('panel.bookmarks') }}</h2>
+      <div class="bm-list">
+        @for (bookmark of bookmarks(); track bookmark.id) {
+          <div class="bm-row">
+            <button type="button" class="bm-play" (click)="resumeBookmark(bookmark)"
+              [title]="i18n.t('bookmark.resume')">
+              <app-icon name="play" [size]="11" [fill]="true" />
+              <span class="bm-title">{{ bookmark.title }}</span>
+              <span class="bm-pos">{{ fmtPosition(bookmark.position_ms) }}</span>
+            </button>
+            <button type="button" class="bm-del" (click)="removeBookmark(bookmark.id)"
+              [title]="i18n.t('common.delete')" [attr.aria-label]="i18n.t('common.delete') + ' ' + bookmark.title">
+              <app-icon name="trash" [size]="12" />
+            </button>
+          </div>
+        } @empty {
+          <p class="muted">{{ i18n.t('bookmark.empty') }}</p>
+        }
+      </div>
+    </section>
+  } @else if (player.current(); as np) {
+    @switch (tab()) {
+      @case ('info') {
+        <section class="now">
+          <h2>{{ i18n.t('panel.info') }}</h2>
+          <p class="title">{{ np.title }}</p>
+          @if (np.artist; as artist) {
+            <p class="muted">{{ artist }}</p>
+          }
+          <dl class="track-info">
+            @if (np.album; as album) {
+              <div><dt>{{ i18n.t('panel.album') }}</dt><dd>{{ album }}</dd></div>
+            }
+            @if (np.genre; as genre) {
+              <div><dt>{{ i18n.t('panel.genre') }}</dt><dd>{{ genre }}</dd></div>
+            }
+            @if (np.year; as year) {
+              <div><dt>{{ i18n.t('panel.year') }}</dt><dd>{{ year }}</dd></div>
+            }
+            @if (np.duration_secs; as dur) {
+              <div><dt>{{ i18n.t('panel.length') }}</dt><dd>{{ fmtDur(dur) }}</dd></div>
+            }
+            <div><dt>{{ i18n.t('panel.mode') }}</dt><dd>{{ i18n.t(player.mode() === 'local' ? 'panel.local' : 'panel.server') }}</dd></div>
+            <div><dt>{{ i18n.t('panel.queueSize') }}</dt><dd>{{ player.queue().length }}</dd></div>
+          </dl>
+        </section>
+      }
+
+      @case ('lyrics') {
+        <section class="lyrics-section">
+          <div class="lyr-head">
+            <h2>{{ i18n.t('panel.lyrics') }} · {{ np.title }}</h2>
+            <span class="lyr-actions">
+              <button type="button" (click)="fetchOnline()" [disabled]="lyricsBusy()">
+                <app-icon name="download" [size]="12" />
+                <span class="lbl">{{ i18n.t('lyrics.search') }}</span>
+              </button>
+              @if (lyrics() && player.mode() === 'local') {
+                <button type="button" (click)="saveLyrics()" [disabled]="lyricsBusy()">
+                  <app-icon name="check" [size]="12" />
+                  <span class="lbl">{{ i18n.t('lyrics.save') }}</span>
+                </button>
+              }
+            </span>
+          </div>
+
+          @if (lyricsBusy()) {
+            <p class="muted">{{ i18n.t('common.loading') }}</p>
+          } @else if (lyrics(); as l) {
+            @if (l.synced) {
+              <div class="lyr-sync" #lyricBox>
+                @for (line of lyricLines(); track $index; let i = $index) {
+                  <p class="lyr-line" [class.on]="i === activeLine()" [attr.data-idx]="i"
+                    (click)="seekToLine(line.ms)">{{ line.text || '♪' }}</p>
+                }
+              </div>
+            } @else {
+              <pre class="lyrics">{{ l.text }}</pre>
+            }
+            <p class="lyr-source">{{ i18n.t('lyrics.source.' + l.source) }}</p>
+          } @else if (!lyricsLoading()) {
+            <p class="muted">{{ i18n.t('panel.noLyrics') }}</p>
+          }
+
+          @if (lyricsNote(); as note) {
+            <p class="lyr-note" role="status">{{ note }}</p>
+          }
+        </section>
+      }
+
+      @case ('cover') {
+        <section class="cover-section">
+          @if (cover(); as art) {
+            <img class="big-cover" [class.loading]="coverLoading()" [src]="art" alt="" />
+          } @else {
+            <div class="big-cover placeholder" aria-hidden="true"><app-icon name="music" [size]="36" /></div>
+          }
+          @if (!cover()) {
+            <button type="button" class="cover-fetch" (click)="fetchCover()" [disabled]="fetchingCover()">
+              {{ i18n.t(fetchingCover() ? 'cover.fetching' : 'cover.fetch') }}
+            </button>
+          }
+          <p class="title">{{ np.title }}</p>
+          @if (np.artist; as artist) {
+            <p class="muted">{{ artist }}</p>
+          }
+        </section>
+      }
+    }
+  } @else {
+    <p class="muted empty">{{ i18n.t('player.nothing') }}</p>
+  }
+</aside>

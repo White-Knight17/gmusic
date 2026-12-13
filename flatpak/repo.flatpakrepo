@@ -1,0 +1,23 @@
+# Template for the self-hosted G-Music Flatpak repository.
+#
+# `flatpak/build.sh` copies this file to `flatpak/out/repo.flatpakrepo`; pass
+# `--repo-url https://your-host/gmusic/` (or export FLATPAK_REPO_URL) and the
+# `Url=` line below is rewritten for you. Publish the generated file next to the
+# exported OSTree repository (see flatpak/README.md).
+#
+# This repository is NOT signed (same as the rpm/deb/AppImage: no GPG key in the
+# release job), so adding the remote needs `--no-gpg-verify`:
+#
+#   flatpak remote-add --if-not-exists --no-gpg-verify gmusic \
+#     https://your-host/gmusic/repo.flatpakrepo
+#
+# To sign it instead, run `flatpak build-sign`/`flatpak build-update-repo
+# --gpg-sign=KEYID` and put the armored public key in `GPGKey=` below; then the
+# `--no-gpg-verify` flag is not needed.
+[Flatpak Repo]
+Title=G-Music
+Url=https://REPLACE-WITH-YOUR-HOST/gmusic/
+Homepage=https://github.com/White-Knight17/gmusic
+Comment=Native Linux music player with local library and Navidrome access
+Description=Self-hosted Flatpak repository for G-Music. Updates come from the same place the first install did.
+DefaultBranch=stable

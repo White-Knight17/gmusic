@@ -1,0 +1,107 @@
+<div class="at-blocks" [class.art-small]="artSize() === 'small'" [class.art-large]="artSize() === 'large'">
+  <div class="at-center" #atCenter>
+    @for (album of albums(); track album.key) {
+      @let shape = blockShape(album);
+      @let mounted = mountedKeys().has(album.key);
+      <section class="at-album" [class.pending]="!mounted" [atBlock]="album.key"
+        [style.--at-rows]="shape.rows" [style.--at-discs]="shape.discs" [style.--at-disc-heads]="shape.heads">
+        <header class="at-album-head">
+          @if (coverOf()(album); as art) {
+            <img class="at-cover" [src]="art" alt="" />
+          } @else {
+            <div class="at-cover placeholder" aria-hidden="true"><app-icon name="music" [size]="30" /></div>
+          }
+          <div class="at-album-info">
+            <h2>{{ album.title }}</h2>
+            <p class="at-album-meta">
+              <span class="m-artist" [title]="album.artist">{{ album.artist }}</span>
+              <span class="m-year">{{ album.year || '—' }}</span>
+              <span class="m-genre" [title]="album.genre || ''">{{ album.genre || '—' }}</span>
+              @if (album.tracksLoading && !album.tracks?.length) {
+                <span class="m-tracks">{{ i18n.t('common.loading') }}</span>
+                <span class="m-dur"></span>
+              } @else {
+                <span class="m-tracks">{{ album.tracks?.length ?? 0 }} {{ i18n.t('at.tracks') }}</span>
+                <span class="m-dur">{{ fmtTotal(duration(album)) }}</span>
+              }
+            </p>
+            <div class="at-actions">
+              <button type="button" class="at-play" (click)="play.emit(album)">
+                <app-icon name="play" [size]="12" [fill]="true" /> {{ i18n.t('album.playAll') }}
+              </button>
+              <button type="button" class="at-play" (click)="shuffle.emit(album)">
+                {{ i18n.t('album.shuffle') }}
+              </button>
+              <button type="button" class="at-play playlist-select" (click)="addTo.emit(album)">
+                {{ i18n.t('playlists.addTo') }}… ▾
+              </button>
+              <button type="button" class="at-play" (click)="enqueue.emit(album)">
+                + {{ i18n.t('local.enqueue') }}
+              </button>
+            </div>
+          </div>
+        </header>
+
+        @if (mounted) {
+          @for (group of groups(album); track group.disc) {
+            @if (group.multi) {
+              <h3 class="at-disc">{{ i18n.t('album.disc', { number: group.disc }) }}</h3>
+            }
+            <div class="at-grid">
+              <div class="at-col">
+                <div class="at-col-head">
+                  <span class="at-num">#</span>
+                  <span class="at-title">{{ i18n.t('col.title') }}</span>
+                  <span class="at-dur">{{ i18n.t('col.length') }}</span>
+                </div>
+                <ol class="at-list">
+                  @for (track of group.left; track track.path) {
+                    <li>
+                      <button type="button" class="at-track"
+                        [class.playing]="playingPath() === track.path"
+                        [class.selected]="selectedKeys().has(track.path)"
+                        [class.active]="activePath() === track.path"
+                        (contextmenu)="openTrackMenu($event, track)"
+                        (keydown.enter)="playTrack.emit({ album: album, track: track })"
+                        (click)="onTrackClick(album, track, $event)">
+                        <span class="at-num">{{ track.track ?? '' }}</span>
+                        <span class="at-title">{{ track.title }}</span>
+                        <span class="at-dur">{{ fmt(track.duration) }}</span>
+                      </button>
+                    </li>
+                  }
+                </ol>
+              </div>
+              <div class="at-col">
+                <div class="at-col-head">
+                  <span class="at-num">#</span>
+                  <span class="at-title">{{ i18n.t('col.title') }}</span>
+                  <span class="at-dur">{{ i18n.t('col.length') }}</span>
+                </div>
+                <ol class="at-list">
+                  @for (track of group.right; track track.path) {
+                    <li>
+                      <button type="button" class="at-track"
+                        [class.playing]="playingPath() === track.path"
+                        [class.selected]="selectedKeys().has(track.path)"
+                        [class.active]="activePath() === track.path"
+                        (contextmenu)="openTrackMenu($event, track)"
+                        (keydown.enter)="playTrack.emit({ album: album, track: track })"
+                        (click)="onTrackClick(album, track, $event)">
+                        <span class="at-num">{{ track.track ?? '' }}</span>
+                        <span class="at-title">{{ track.title }}</span>
+                        <span class="at-dur">{{ fmt(track.duration) }}</span>
+                      </button>
+                    </li>
+                  }
+                </ol>
+              </div>
+            </div>
+          }
+        }
+      </section>
+    } @empty {
+      <p class="muted empty">{{ emptyText() }}</p>
+    }
+  </div>
+</div>

@@ -1,0 +1,107 @@
+<div class="cover-grid" #grid data-claims-arrow-keys
+  [class.small]="artSize() === 'small'" [class.large]="artSize() === 'large'"
+  [style.padding-top.px]="padTop()" [style.padding-bottom.px]="padBottom()"
+  (scroll)="onScroll($event)" (click)="onBackgroundClick($event)">
+  @for (album of shown(); track album.key) {
+    <div class="cover-card" [attr.data-key]="album.key" [class.on]="selectedKeys().has(album.key) || selectedKey() === album.key"
+      tabindex="0" role="button"
+      (click)="pick.emit({ album, additive: $event.ctrlKey || $event.metaKey, shift: $event.shiftKey })"
+      (contextmenu)="$event.preventDefault(); contextMenu.emit({ album, x: $event.clientX, y: $event.clientY })"
+      (dblclick)="play.emit(album)" (keydown.enter)="play.emit(album)"
+      (keydown)="onCardKey($event)"
+      [attr.aria-label]="album.title + ' — ' + album.artist">
+      <div class="cover-art">
+        @if (coverOf()(album); as art) {
+          <img [src]="art" alt="" loading="lazy" />
+        } @else {
+          <span class="placeholder" aria-hidden="true"><app-icon name="music" [size]="28" /></span>
+        }
+        @if (showPlay()) {
+          <button type="button" class="cover-play" (click)="$event.stopPropagation(); play.emit(album)"
+            [title]="i18n.t('album.playAll')" [attr.aria-label]="i18n.t('album.playAll') + ' ' + album.title">
+            <app-icon name="play" [size]="14" [fill]="true" />
+          </button>
+        }
+        @if (showOpen()) {
+          <button type="button" class="cover-open" (click)="$event.stopPropagation(); open.emit(album)"
+            [title]="i18n.t('library.openAlbum')"
+            [attr.aria-label]="i18n.t('library.openAlbum') + ' ' + album.title">
+            <app-icon name="info" [size]="13" />
+          </button>
+        }
+      </div>
+      <div class="cover-line">
+        @if (showOpen()) {
+          <button type="button" class="cover-name" (click)="$event.stopPropagation(); open.emit(album)"
+            [title]="i18n.t('library.openAlbum')">{{ album.title }}</button>
+        } @else {
+          <span class="cover-name">{{ album.title }}</span>
+        }
+        @if (album.rating; as rating) {
+          <span class="cover-rating" [title]="i18n.t('album.ratingAverage', { rating })">★ {{ rating }}</span>
+        }
+      </div>
+      @if (showMeta()) {
+        <span class="cover-meta">{{ album.artist }}@if (album.tracks?.length) { · {{ album.tracks!.length }} }</span>
+      }
+    </div>
+  } @empty {
+    <p class="muted empty">{{ emptyText() }}</p>
+  }
+  @if (expandedAlbum(); as album) {
+    <div class="cover-expander" [style.top.px]="expanderTop()" (click)="$event.stopPropagation()">
+      <div class="expander-clip">
+        @if (showExpanderHeader()) {
+          <header class="expander-header">
+            <div class="expander-heading">
+              <h3 class="expander-title" [title]="album.title">{{ album.title }}</h3>
+              <div class="expander-meta">
+                <span class="expander-duration">{{ i18n.t('panel.length') }}: {{ fmtTime(expanderDuration(album)) }}</span>
+                <span class="expander-track-count">{{ album.tracks?.length ?? 0 }} {{ i18n.t('at.tracks') }}</span>
+              </div>
+            </div>
+            <div class="expander-actions">
+              <button type="button" class="expander-add-to-playlist" (click)="addToPlaylist.emit(album)">
+                {{ i18n.t('playlists.addTo') }}…
+              </button>
+              <button type="button" class="expander-close" (click)="collapse.emit()"
+                [attr.aria-label]="i18n.t('common.close')">
+                <app-icon name="x" [size]="12" />
+              </button>
+            </div>
+          </header>
+        } @else {
+          <button type="button" class="expander-close" (click)="collapse.emit()"
+            [attr.aria-label]="i18n.t('common.close')">
+            <app-icon name="x" [size]="12" />
+          </button>
+        }
+        <div class="expander-rows">
+          @for (list of expanderLists(album); track list[0]?.path ?? $index) {
+            <ol class="at-list">
+              @for (track of list; track track.path) {
+                <li>
+                  <button type="button" class="at-track"
+                    [class.playing]="playingPath() === track.path"
+                    [class.selected]="rowSelectedKeys().has(track.path)"
+                    [class.active]="activeRow() === track.path"
+                    (contextmenu)="openRowMenu($event, track)"
+                    (keydown.enter)="playTrack.emit({ album: album, track: track })"
+                    (keydown)="onTrackKey($event)"
+                    (click)="onRowClick(album, track, $event)">
+                    <span class="at-num">{{ track.track ?? '' }}</span>
+                    <span class="at-title">{{ track.title }}</span>
+                    <span class="at-dur">{{ fmtTime(track.duration) }}</span>
+                  </button>
+                </li>
+              }
+            </ol>
+          }
+        </div>
+      </div>
+    </div>
+  }
+  @if (hiddenCount() > 0) {
+    <p class="muted at-more">{{ i18n.t('at.more', { count: hiddenCount() }) }}</p>
+  }
+</div>

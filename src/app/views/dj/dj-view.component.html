@@ -1,0 +1,257 @@
+<section class="dj-surface">
+  <header class="bar">
+    <h1>{{ i18n.t('dj.title') }}</h1>
+    <span class="muted">{{ i18n.t('dj.leaveHint') }}</span>
+  </header>
+
+  <!-- The booth: one record per deck, both turned toward the centre so the two
+       platters face each other like the hardware this copies. -->
+  <div class="booth">
+    @for (lane of lanes(); track lane.id) {
+      <article class="platter" [attr.data-deck]="lane.id">
+        <header class="platter-head">
+          <span class="deck-name">{{ i18n.t(lane.id === 'A' ? 'dj.deckA' : 'dj.deckB') }}</span>
+          <span class="deck-state" [class.on]="lane.spinning">
+            {{ i18n.t(lane.state.meta ? (lane.state.paused ? 'dj.paused' : 'dj.playing') : 'dj.empty') }}
+          </span>
+        </header>
+
+        <div class="stage">
+          <!-- The record is furniture, not information: the title, the clock and
+               the error are all in the readout next to it. -->
+          <div class="disc" [class.spinning]="lane.spinning" aria-hidden="true">
+            @if (lane.cover) {
+              <img [src]="lane.cover" alt="" />
+            } @else {
+              <app-icon name="disc" [size]="44" />
+            }
+            <span class="disc-grooves"></span>
+            <!-- A blank platter keeps its grooves and shows the placeholder icon;
+                 the label only exists when there is artwork under it, otherwise
+                 it would sit on top of that icon and hide it. -->
+            @if (lane.cover) {
+              <span class="disc-label">
+                <span class="disc-hole"></span>
+                <span class="disc-letter">{{ lane.id }}</span>
+              </span>
+            }
+          </div>
+
+          <div class="readout">
+            <div class="track">
+              @if (lane.state.meta; as meta) {
+                <div class="title" [title]="meta.title">{{ meta.title }}</div>
+                <div class="artist" [title]="meta.artist ?? ''">{{ meta.artist ?? '' }}</div>
+              } @else {
+                <div class="title">{{ i18n.t('dj.empty') }}</div>
+                <div class="artist muted">{{ i18n.t('dj.emptyHint') }}</div>
+              }
+            </div>
+
+            <div class="clock">
+              <span class="time">{{ fmt(lane.state.position_ms) }}</span>
+              <div
+                class="seekbar"
+                [class.empty]="!lane.durationMs"
+                role="slider"
+                tabindex="0"
+                data-claims-arrow-keys
+                [attr.aria-valuemin]="0"
+                [attr.aria-valuemax]="lane.durationMs"
+                [attr.aria-valuenow]="lane.state.position_ms"
+                [attr.aria-valuetext]="fmt(lane.state.position_ms) + ' / ' + (lane.durationMs ? fmt(lane.durationMs) : '--:--')"
+                [attr.aria-label]="i18n.t('dj.position')"
+                [attr.aria-disabled]="!lane.durationMs"
+                (click)="seekFrom(lane.id, $event)"
+                (keydown)="seekKey(lane.id, $event)"
+              >
+                <app-waveform [peaks]="lane.wave" [progress]="lane.progress" />
+              </div>
+              <span class="time">{{ lane.durationMs ? fmt(lane.durationMs) : '--:--' }}</span>
+            </div>
+
+            <div class="transport">
+              <button type="button" class="main" (click)="toggle(lane.id)" [disabled]="!lane.state.meta">
+                <app-icon [name]="lane.state.paused ? 'play' : 'pause'" [size]="13" />
+                {{ i18n.t(lane.state.paused ? 'dj.play' : 'dj.pause') }}
+              </button>
+              <button
+                type="button"
+                (click)="cue(lane.id)"
+                [disabled]="!lane.state.meta"
+                [title]="i18n.t('dj.cueHint')"
+              >
+                {{ i18n.t('dj.cue') }}
+              </button>
+            </div>
+
+            @if (lane.state.error) {
+              <p class="problem" role="alert">{{ lane.state.error }}</p>
+            }
+          </div>
+        </div>
+
+        <div class="picker">
+          <input
+            type="search"
+            [value]="lane.picker.text"
+            [placeholder]="i18n.t('dj.search')"
+            [attr.aria-label]="i18n.t('dj.search')"
+            (input)="search(lane.id, $event)"
+          />
+          @if (lane.picker.error) {
+            <p class="problem" role="alert">{{ lane.picker.error }}</p>
+          } @else if (lane.picker.rows.length) {
+            <ul class="rows">
+              @for (track of lane.picker.rows; track track.path) {
+                <li>
+                  <button type="button" class="load-now" (click)="load(lane.id, track)">
+                    <span class="row-title">{{ track.title }}</span>
+                    <span class="row-artist">{{ track.artist ?? '' }}</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="add"
+                    (click)="addTrack(lane.id, track)"
+                    [title]="i18n.t('dj.addToList')"
+                    [attr.aria-label]="i18n.t('dj.addToList')"
+                  >
+                    <app-icon name="plus" [size]="11" />
+                  </button>
+                </li>
+              }
+            </ul>
+          } @else if (lane.picker.text.trim() && !lane.picker.busy) {
+            <p class="muted">{{ i18n.t('dj.noResults') }}</p>
+          }
+        </div>
+
+        <div class="deck-list">
+          <header class="list-head">
+            <span class="list-title">{{ i18n.t('dj.listTitle') }}</span>
+            <span class="count">{{ lane.list.length }} {{ lane.list.length === 1 ? i18n.t('dj.trackOne') : i18n.t('at.tracks') }}</span>
+            <span class="spacer"></span>
+            <select
+              class="playlist-pick"
+              [attr.aria-label]="i18n.t('dj.addPlaylist')"
+              (change)="addPlaylist(lane.id, $event)"
+            >
+              <option value="">{{ i18n.t('dj.addPlaylist') }}</option>
+              @for (playlist of playlists(); track playlist.id) {
+                <option [value]="playlist.id">{{ playlist.name }}</option>
+              }
+            </select>
+            <button
+              type="button"
+              class="clear-list"
+              (click)="clearList(lane.id)"
+              [disabled]="!lane.list.length"
+            >
+              {{ i18n.t('dj.clearList') }}
+            </button>
+          </header>
+
+          @if (playlistsProblem()) {
+            <p class="problem" role="alert">{{ i18n.t('dj.playlistsFailed') }}</p>
+          }
+
+          @if (lane.list.length) {
+            <ul class="queue">
+              @for (row of lane.list; track $index) {
+                <li [class.loaded]="row.path === lane.loadedPath">
+                  <button
+                    type="button"
+                    class="queue-load"
+                    (click)="loadRow(lane.id, row)"
+                    [title]="i18n.t('dj.loadRow')"
+                  >
+                    <span class="queue-title" [title]="row.title">{{ row.title }}</span>
+                    <span class="queue-artist" [title]="row.artist">{{ row.artist }}</span>
+                    @if (row.path === lane.loadedPath) {
+                      <span class="on-deck">{{ i18n.t('dj.onDeck') }}</span>
+                    }
+                  </button>
+                  <button
+                    type="button"
+                    class="queue-remove"
+                    (click)="removeRow(lane.id, $index)"
+                    [title]="i18n.t('dj.removeRow')"
+                    [attr.aria-label]="i18n.t('dj.removeRow')"
+                  >
+                    <app-icon name="x" [size]="11" />
+                  </button>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="muted empty-list">{{ i18n.t('dj.listEmpty') }}</p>
+          }
+        </div>
+      </article>
+    }
+  </div>
+
+  <!-- The strip a DJ reaches for: crossfader, transition length and its button,
+       then the pilot. Everything here carries a visible label. -->
+  <div class="mixer">
+    <div class="strip-group fader-group">
+      <span class="strip-label">{{ i18n.t('dj.crossfader') }}</span>
+      <div class="fader">
+        <span class="fader-end">A</span>
+        <input
+          class="crossfader"
+          type="range"
+          min="0"
+          max="1"
+          step="0.01"
+          [value]="fader()"
+          [attr.aria-label]="i18n.t('dj.crossfader')"
+          (input)="onFader($event)"
+          (pointerdown)="holdFader()"
+        />
+        <span class="fader-end">B</span>
+      </div>
+    </div>
+
+    <div class="strip-group transition">
+      <label class="length">
+        <span class="strip-label">{{ i18n.t('dj.transitionLength') }}</span>
+        <input
+          type="number"
+          min="1"
+          max="20"
+          step="1"
+          [value]="transitionSecs()"
+          (change)="setTransition($event)"
+        />
+        <span class="muted">{{ i18n.t('dj.seconds') }}</span>
+      </label>
+      <button type="button" class="main" (click)="transitionNow()" [disabled]="ramping()">
+        {{ i18n.t(ramping() ? 'dj.transitioning' : 'dj.transitionNow') }}
+      </button>
+    </div>
+
+    <div class="strip-group pilot-group">
+      <label class="pilot-toggle" [title]="i18n.t('dj.pilotHint')">
+        <input
+          type="checkbox"
+          [checked]="pilotOn()"
+          [attr.aria-label]="i18n.t('dj.pilot')"
+          (change)="setPilot($event)"
+        />
+        <span class="strip-label">{{ i18n.t('dj.pilot') }}</span>
+      </label>
+      @if (pilotText(); as note) {
+        <span class="muted" role="status">{{ note }}</span>
+      }
+    </div>
+
+    @if (decks.problem()) {
+      <p class="problem" role="alert">{{ decks.problem() }}</p>
+    }
+
+    @if (faderProblem()) {
+      <p class="problem" role="alert">{{ faderProblem() }}</p>
+    }
+  </div>
+</section>

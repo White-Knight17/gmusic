@@ -1,0 +1,78 @@
+@if (ui.assistant()) {
+<div class="as-backdrop" (click)="close()">
+  <div class="as-dialog" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+    <header class="as-head">
+      <h2>{{ i18n.t('assistant.title') }}</h2>
+      <span class="as-key">Alt+J</span>
+      <button type="button" class="as-close" (click)="close()" [attr.aria-label]="i18n.t('assistant.close')">
+        <app-icon name="x" [size]="14" />
+      </button>
+    </header>
+
+    @if (player.current(); as np) {
+      <div class="as-now">
+        <span class="as-label">{{ i18n.t('np.nowPlaying') }}</span>
+        <span class="as-now-title">{{ np.title }}</span>
+        @if (np.artist; as artist) {
+          <span class="as-now-artist">{{ artist }}</span>
+        }
+      </div>
+    }
+
+    <input
+      #searchBox
+      type="search"
+      class="as-search"
+      [placeholder]="i18n.t('assistant.placeholder')"
+      [value]="query()"
+      (input)="query.set($any($event.target).value)"
+      (keydown.enter)="filtered().length && playNow(filtered()[0])"
+      name="assistant-query"
+      autocomplete="off"
+      [attr.aria-label]="i18n.t('assistant.placeholder')"
+    />
+
+    @if (problem(); as e) {
+      <p class="as-problem" role="alert">{{ e }}</p>
+    }
+
+    @if (query().trim()) {
+      <div class="as-list">
+        @for (track of filtered(); track track.path) {
+          <div class="as-row">
+            <span class="as-title">{{ track.title }}</span>
+            <span class="as-meta">{{ track.artist ?? '' }}</span>
+            <span class="as-meta">{{ track.album ?? '' }}</span>
+            <span class="as-actions">
+              <button type="button" (click)="playNow(track)" [title]="i18n.t('local.play')"
+                [attr.aria-label]="i18n.t('local.play') + ' ' + track.title"><app-icon name="play" [size]="12" [fill]="true" /></button>
+              <button type="button" (click)="playNextTrack(track)" [title]="i18n.t('local.playNext')"
+                [attr.aria-label]="i18n.t('local.playNext') + ' ' + track.title"><app-icon name="skip-forward" [size]="12" /></button>
+              <button type="button" (click)="enqueue(track)" [title]="i18n.t('local.enqueue')"
+                [attr.aria-label]="i18n.t('local.enqueue') + ' ' + track.title"><app-icon name="plus" [size]="12" /></button>
+            </span>
+          </div>
+        } @empty {
+          <p class="as-muted">{{ loading() ? i18n.t('common.loading') : i18n.t('assistant.noResults') }}</p>
+        }
+      </div>
+    } @else {
+      <div class="as-list">
+        <span class="as-label">{{ i18n.t('assistant.upNext') }}</span>
+        @for (song of upNext(); track $index) {
+          <div class="as-row">
+            <span class="as-title">{{ song.title }}</span>
+            <span class="as-meta">{{ song.artist ?? '' }}</span>
+            <span class="as-actions">
+              <button type="button" (click)="playQueued(song)" [title]="i18n.t('local.play')"
+                [attr.aria-label]="i18n.t('local.play') + ' ' + song.title"><app-icon name="play" [size]="12" [fill]="true" /></button>
+            </span>
+          </div>
+        } @empty {
+          <p class="as-muted">{{ i18n.t('panel.queueEmpty') }}</p>
+        }
+      </div>
+    }
+  </div>
+</div>
+}

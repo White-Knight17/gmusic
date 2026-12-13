@@ -1,0 +1,140 @@
+@use 'mixins' as *;
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 20px;
+  flex: none;
+  padding: 0 0.7rem;
+  border-top: 1px solid var(--border);
+  background: var(--bg-chrome);
+  color: var(--text-muted);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
+.sep {
+  width: 1px;
+  height: 10px;
+  background: var(--border-strong);
+}
+
+.now {
+  @include ellipsis;
+  color: var(--text-dim);
+}
+
+.muted {
+  opacity: 0.6;
+}
+
+/*
+ * Update notice: pushed to the far right with `margin-left: auto`, so it never
+ * moves the library totals, the queue count or the now-playing title. Its own
+ * height stays under the bar's, so the bar never grows either. The wrapper is
+ * the anchor for the panel above it.
+ */
+.update-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+}
+
+.update {
+  height: 15px;
+  padding: 0 0.4rem;
+  border: 1px solid var(--accent-line);
+  border-radius: 3px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font: inherit;
+  font-size: 10px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.update:hover {
+  background: var(--accent);
+  color: var(--bg-chrome);
+}
+
+/*
+ * The panel opens upwards, out of the bar: the command for a package install
+ * and a failure message after an AppImage update. It sits in
+ * the popover band of the stacking order (see styles.scss).
+ */
+.update-panel {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 5px);
+  z-index: 41;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  width: 340px;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--bg-chrome-hi);
+  color: var(--text);
+  font-size: 11px;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 45%);
+  animation: surface-in var(--dur-fast) var(--ease);
+}
+
+.update-title {
+  margin: 0;
+  color: var(--text-dim);
+}
+
+.update-error {
+  margin: 0;
+  color: var(--danger);
+}
+
+.update-cmd {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.update-cmd code {
+  flex: 1;
+  min-width: 0;
+  padding: 0.25rem 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--bg-chrome);
+  color: var(--text);
+  font-size: 11px;
+  /* The command is the point: it must be selectable even if copying fails. */
+  user-select: text;
+  @include ellipsis;
+}
+
+.update-copy {
+  padding: 0.15rem 0.4rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 10.5px;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.update-copy:hover {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.update-hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 10px;
+}

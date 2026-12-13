@@ -1,0 +1,12 @@
+[Desktop Entry]
+Categories=AudioVideo;Audio;Music;
+Comment=Native Linux music player with local library and Navidrome access
+Exec=g-music
+GenericName=Music Player
+Icon=g-music
+Keywords=music;player;audio;library;album;playlist;
+MimeType=audio/mpeg;audio/x-mpeg;audio/flac;audio/x-flac;audio/ogg;audio/opus;audio/x-opus+ogg;audio/mp4;audio/x-m4a;audio/aac;audio/wav;audio/x-wav;audio/aiff;audio/x-aiff;audio/x-ms-wma;audio/x-ape;audio/x-musepack;audio/x-tta;audio/x-speex;
+Name=G-Music
+StartupWMClass=g-music
+Terminal=false
+Type=Application

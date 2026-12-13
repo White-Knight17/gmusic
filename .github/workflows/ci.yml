@@ -1,0 +1,153 @@
+# CI for GitHub Actions (ubuntu-latest).
+#
+# Stack: Tauri 2 (Rust core) + Angular 22 frontend.
+#   - Rust: unit tests + clippy gate + build of the whole src-tauri workspace.
+#   - Angular: production build (`ng build` compiles all lazy views + types).
+#   - Angular unit tests run headless with vitest + jsdom (`bun run test`).
+#
+# Package manager: bun (bun.lock is the only lockfile). Node is still required
+# because `ng` and vitest are Node CLIs: bun runs the script, Node executes the
+# tool.
+#
+# Two gates run here as self-tests (synthetic fixtures in a temp dir, no
+# AppImage and no flatpak needed): the Flatpak metadata gate and the AppImage
+# library gate. The real bundles are gated in the release workflow, right after
+# they are built.
+#
+# What is NOT run here: the Playwright e2e suite (a roadmap item) and the
+# hardware audio integration tests (runners have no sound device; they run
+# locally via `cargo test`). See docs/CI.md.
+# No secrets are required.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Angular build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Bun is the package manager and the script runner.
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+
+      # Pin the Node version: Angular CLI 22 needs >= 22.22.3. Bun runs the
+      # scripts; `ng` and vitest still execute on this Node. No `cache:` here:
+      # setup-node only caches npm/yarn/pnpm and there is no package-lock.json.
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.22.3"
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build (production)
+        run: bun run build
+
+      - name: Unit tests (vitest)
+        run: bun run test
+
+      # The Flatpak metadata gate has its own behaviour test (synthetic repos in
+      # a temp dir): it needs bash and python3, not flatpak, so it runs here.
+      - name: Flatpak metadata gate (self-test)
+        run: bash flatpak/tests/version-check-test.sh
+
+      # The AppImage library gate is what keeps the bundle from shipping its own
+      # WebKitGTK again (docs/BUILD.md). Its behaviour test builds synthetic
+      # extracted trees in a temp dir, so it needs bash and no AppImage: the
+      # real bundle is only gated in the release workflow, right after it is
+      # built.
+      - name: AppImage library gate (self-test)
+        run: bash scripts/check-appimage-libs.sh --self-test
+
+  rust:
+    name: Rust tests & build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # The linking names on Debian/Ubuntu are the pkg-config ones the sanity
+      # gate of the old runner checked: webkit2gtk-4.1, gtk+-3.0, alsa.
+      - name: Install Linux dev deps
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y \
+            pkg-config \
+            libwebkit2gtk-4.1-dev \
+            libgtk-3-dev \
+            libasound2-dev
+
+      - name: Sanity check Linux dev deps
+        run: |
+          set -euo pipefail
+          need=""
+          pkg-config --exists webkit2gtk-4.1 || need="$need libwebkit2gtk-4.1-dev"
+          pkg-config --exists gtk+-3.0    || need="$need libgtk-3-dev"
+          pkg-config --exists alsa        || need="$need libasound2-dev"
+          if [ -n "$need" ]; then
+            echo "::error::pkg-config cannot resolve:$need"
+            exit 1
+          fi
+          echo "Linux dev deps OK"
+
+      # dtolnay/rust-toolchain is the standard setup action: a stable toolchain
+      # with clippy as a real component, so the lint gate below can never be
+      # skipped in silence (the decision recorded in docs/CI.md).
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - name: Cache cargo registry
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: cargo-registry-${{ github.repository }}-${{ hashFiles('src-tauri/Cargo.lock') }}
+          restore-keys: cargo-registry-${{ github.repository }}-
+
+      # Unit tests only: the integration audio binaries need a real sound
+      # device (runners have none) and run locally via `cargo test` there.
+      - name: Unit tests
+        working-directory: src-tauri
+        run: cargo test --lib
+
+      # Lint gate. Hard requirement, not best effort: while it could be
+      # skipped with a warning, seven dead items shipped unnoticed (unused
+      # functions, fields and whole query types). `-D warnings` stays an
+      # error on purpose.
+      - name: Clippy (warnings are errors)
+        working-directory: src-tauri
+        run: |
+          set -euo pipefail
+          if ! cargo clippy --version >/dev/null 2>&1; then
+            echo "::error::clippy missing from the toolchain"
+            exit 1
+          fi
+          cargo clippy --all-targets -- -D warnings
+
+      - name: Build binary
+        working-directory: src-tauri
+        run: cargo build

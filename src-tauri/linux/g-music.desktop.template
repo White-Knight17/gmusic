@@ -1,0 +1,12 @@
+[Desktop Entry]
+Categories={{categories}}
+Comment={{comment}}
+Exec={{exec}}
+GenericName=Music Player
+Icon={{icon}}
+Keywords=music;player;audio;library;album;playlist;
+MimeType=audio/mpeg;audio/x-mpeg;audio/flac;audio/x-flac;audio/ogg;audio/opus;audio/x-opus+ogg;audio/mp4;audio/x-m4a;audio/aac;audio/wav;audio/x-wav;audio/aiff;audio/x-aiff;audio/x-ms-wma;audio/x-ape;audio/x-musepack;audio/x-tta;audio/x-speex;
+Name={{name}}
+StartupWMClass=g-music
+Terminal=false
+Type=Application

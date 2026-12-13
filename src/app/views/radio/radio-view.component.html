@@ -1,0 +1,176 @@
+<section class="radio">
+  <header class="head">
+    <h1>{{ i18n.t('radio.title') }}</h1>
+    <span class="view-toggle" role="group">
+      <button type="button" [class.on]="mode() === 'favorites'" (click)="setMode('favorites')"
+        data-mode="favorites"><app-icon name="star" [size]="14" /> {{ i18n.t('radio.favorites') }}</button>
+      <button type="button" [class.on]="mode() === 'directory'" (click)="setMode('directory')"
+        data-mode="directory"><app-icon name="radio" [size]="14" /> {{ i18n.t('radio.directory') }}</button>
+    </span>
+  </header>
+
+  @if (problem(); as e) {
+    <p class="problem" role="alert">{{ e }}</p>
+  }
+  @if (note(); as n) {
+    <p class="note">{{ n }}</p>
+  }
+
+  @if (mode() === 'directory') {
+    <form class="station-form" (submit)="search(); $event.preventDefault()">
+      <input
+        type="search"
+        [placeholder]="i18n.t('radio.searchPlaceholder')"
+        [value]="query()"
+        (input)="query.set($any($event.target).value)"
+        name="radio-query"
+        autocomplete="off"
+        aria-label="Search radio stations"
+      />
+      <select class="pick" [value]="country()"
+        (change)="country.set($any($event.target).value); search()"
+        [attr.aria-label]="i18n.t('radio.country')">
+        <option value="">{{ i18n.t('radio.allCountries') }}</option>
+        @for (c of countries(); track c.name) {
+          <option [value]="c.name">{{ c.name }}</option>
+        }
+      </select>
+      <button type="submit" [disabled]="searching()">
+        {{ i18n.t(searching() ? 'common.loading' : 'radio.search') }}
+      </button>
+    </form>
+
+    <div class="rows">
+      @for (hit of results(); track hit.id + hit.url) {
+        <div class="row dir-row" [class.selected]="selected().dir.has(hit.url)"
+          (click)="rowClick('dir', $event, hit.url, () => playDirectory(hit))"
+          (contextmenu)="openDirMenu($event, hit)">
+          <button type="button" class="play">
+            <app-icon name="play" [size]="12" [fill]="true" />
+            <span class="name">{{ hit.name }}</span>
+            <span class="muted url">{{ detail(hit) }}</span>
+          </button>
+          <button type="button" class="act" [class.on]="isSaved(hit)" [disabled]="saving() || isSaved(hit)"
+            (click)="$event.stopPropagation(); saveFavorite(hit)" [title]="i18n.t('radio.save')"
+            [attr.aria-label]="i18n.t('radio.save') + ' ' + hit.name">
+            <app-icon name="star" [size]="13" [fill]="isSaved(hit)" />
+          </button>
+        </div>
+      } @empty {
+        <p class="muted">{{ i18n.t(searching() ? 'common.loading' : 'radio.noResults') }}</p>
+      }
+    </div>
+  } @else {
+    <form class="station-form" (submit)="submitStation(); $event.preventDefault()">
+      @if (serverReady()) {
+        <span class="view-toggle" role="group" [attr.aria-label]="i18n.t('radio.target')">
+          <button type="button" [class.on]="target() === 'local'" data-target="local"
+            (click)="target.set('local'); cancelEdit()">{{ i18n.t('radio.targetLocal') }}</button>
+          <button type="button" [class.on]="target() === 'server'" data-target="server"
+            (click)="target.set('server')">{{ i18n.t('radio.targetServer') }}</button>
+        </span>
+      }
+      <input
+        type="text"
+        [placeholder]="i18n.t('radio.name')"
+        [value]="formName()"
+        (input)="formName.set($any($event.target).value)"
+        name="station-name"
+        aria-label="Station name"
+      />
+      <input
+        type="text"
+        [placeholder]="i18n.t('radio.urlPlaceholder')"
+        [value]="formUrl()"
+        (input)="formUrl.set($any($event.target).value)"
+        name="station-url"
+        aria-label="Stream URL"
+      />
+      <button type="submit">{{ i18n.t(editingId() ? 'radio.update' : 'radio.add') }}</button>
+      @if (editingId()) {
+        <button type="button" class="cancel" (click)="cancelEdit()">{{ i18n.t('common.cancel') }}</button>
+      }
+    </form>
+
+    <div class="rows">
+      @for (station of favorites(); track station.id) {
+        <div class="row fav-row" [class.selected]="selected().fav.has(station.id)"
+          (click)="rowClick('fav', $event, station.id, () => playFavorite(station))"
+          (contextmenu)="openFavMenu($event, station)">
+          <button type="button" class="play">
+            <app-icon name="radio" [size]="14" />
+            <span class="name">{{ station.name }}</span>
+            <span class="muted url">{{ station.url }}</span>
+          </button>
+          <button type="button" class="act del" (click)="$event.stopPropagation(); removeFavorite(station)"
+            [title]="i18n.t('common.delete')" [attr.aria-label]="i18n.t('common.delete') + ' ' + station.name">
+            <app-icon name="trash" [size]="13" />
+          </button>
+        </div>
+      } @empty {
+        <p class="muted">{{ i18n.t('radio.empty') }}</p>
+      }
+    </div>
+
+    @if (serverStations().length) {
+      <h2 class="sub">{{ i18n.t('radio.server') }}</h2>
+      <div class="rows">
+        @for (station of serverStations(); track station.id) {
+          <div class="row srv-row" [class.selected]="selected().srv.has(station.id)"
+            (click)="rowClick('srv', $event, station.id, () => playServer(station))"
+            (contextmenu)="openServerMenu($event, station)">
+            <button type="button" class="play">
+              <app-icon name="radio" [size]="14" />
+              <span class="name">{{ station.name }}</span>
+              <span class="muted url">{{ station.stream_url }}</span>
+            </button>
+            <button type="button" class="act" data-act="edit" (click)="$event.stopPropagation(); editServerStation(station)"
+              [title]="i18n.t('radio.edit')" [attr.aria-label]="i18n.t('radio.edit') + ' ' + station.name">
+              <app-icon name="pencil" [size]="13" />
+            </button>
+            <button type="button" class="act del" data-act="delete" (click)="$event.stopPropagation(); removeServerStation(station)"
+              [title]="i18n.t('common.delete')" [attr.aria-label]="i18n.t('common.delete') + ' ' + station.name">
+              <app-icon name="trash" [size]="13" />
+            </button>
+          </div>
+        }
+      </div>
+    }
+  }
+
+  @if (menu(); as m) {
+    <div class="ctx-menu" role="menu" [style.left.px]="m.x" [style.top.px]="m.y" (click)="$event.stopPropagation()">
+      <button type="button" role="menuitem" (click)="playServer(m.station); menu.set(null)">
+        <app-icon name="play" [size]="12" [fill]="true" /> {{ i18n.t('radio.play') }}
+      </button>
+      <button type="button" role="menuitem" (click)="editServerStation(m.station)">
+        <app-icon name="pencil" [size]="12" /> {{ i18n.t('radio.edit') }}
+      </button>
+      <button type="button" role="menuitem" (click)="menuSrvDelete()">
+        <app-icon name="trash" [size]="12" /> {{ i18n.t('common.delete') }}
+      </button>
+    </div>
+  }
+
+  @if (favMenu(); as fm) {
+    <div class="ctx-menu" role="menu" [style.left.px]="fm.x" [style.top.px]="fm.y" (click)="$event.stopPropagation()">
+      <button type="button" role="menuitem" (click)="menuFavPlay()">
+        <app-icon name="play" [size]="12" [fill]="true" /> {{ i18n.t('radio.play') }}
+      </button>
+      <button type="button" role="menuitem" (click)="menuFavRemove()">
+        <app-icon name="trash" [size]="12" /> {{ i18n.t('radio.removeFavorites') }}
+      </button>
+    </div>
+  }
+
+  @if (dirMenu(); as dm) {
+    <div class="ctx-menu" role="menu" [style.left.px]="dm.x" [style.top.px]="dm.y" (click)="$event.stopPropagation()">
+      <button type="button" role="menuitem" (click)="menuDirPlay()">
+        <app-icon name="play" [size]="12" [fill]="true" /> {{ i18n.t('radio.play') }}
+      </button>
+      <button type="button" role="menuitem" (click)="menuDirSave()">
+        <app-icon name="star" [size]="12" /> {{ i18n.t('radio.saveSelection') }}
+      </button>
+    </div>
+  }
+</section>
