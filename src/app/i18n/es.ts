@@ -648,6 +648,7 @@ export const ES: Dict = {
   'podcasts.playCached': 'Reproducir copia local',
   'podcasts.download': 'Descargar para offline',
   'podcasts.downloadSelection': 'Descargar selección',
+  'podcasts.feedUrl': 'URL del feed RSS',
   'podcasts.importOpml': 'Importar OPML',
   'podcasts.exportOpml': 'Exportar OPML',
   'podcasts.importOpmlTitle': 'Elegir el archivo OPML',

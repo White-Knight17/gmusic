@@ -566,7 +566,7 @@ a {
  * theme is just an override block on :root[data-theme=...].
  * --------------------------------------------------------------- */
 
-// Themes are data: 22 blocks of the same custom properties. Kept as a map
+// Themes are data: 26 blocks of the same custom properties. Kept as a map
 // so a new token is one edit in one place, and so per-theme values can be
 // derived instead of hand-copied (see the emitter below).
 $themes: (

@@ -2,7 +2,7 @@
 
 Esta es la evaluación que el usuario pidió sobre el proyecto —*qué te parece, en qué debería mejorar, si le falta algo*— hecha por **inspección estática** del repositorio en la versión **3.9.4** (`src-tauri/Cargo.toml`), y se conserva **completa**: hallazgos, prioridades, funciones faltantes, orden recomendado y el alcance de la revisión, sin recortes ni ítems agregados.
 
-**Estado:** la prioridad 1 (deriva de documentación) está **cerrada** por la reorganización de `docs/` —lo que se hizo está en la nota bajo *1. Corregir la deriva de documentación*—. Lo que queda de este plan vive en otros dos documentos: el trabajo futuro en [`ROADMAP.md`](ROADMAP.md) y las decisiones abiertas en [`PENDING.md`](PENDING.md); lo ya resuelto está en [`history/README.md`](history/README.md).
+**Estado:** la prioridad 1 (deriva de documentación) está **cerrada** por la reorganización de `docs/` —lo que se hizo está en la nota bajo *1. Corregir la deriva de documentación*—. Lo que queda de este plan vive en otros dos documentos: el trabajo futuro en [`ROADMAP.md`](ROADMAP.md) y las decisiones abiertas en [`PENDING.md`](PENDING.md).
 
 ## Opinión general
 
@@ -23,16 +23,16 @@ Las decisiones que más me convencen:
 
 ### 1. Corregir la deriva de documentación
 
-> **Ya corregido (no es trabajo pendiente).** `ROADMAP.md` tiene sólo trabajo futuro, `PENDING.md` sólo decisiones abiertas y el material cerrado vive en [`history/`](history/README.md); ninguna de estas contradicciones sigue en pie. Las citas apuntan por eso a documentos y secciones, no a líneas: la numeración cambió con ese movimiento.
+> **Ya corregido (no es trabajo pendiente).** `ROADMAP.md` tiene sólo trabajo futuro, `PENDING.md` sólo decisiones abiertas y el material cerrado no se incluye acá; ninguna de estas contradicciones sigue en pie. Las citas apuntan por eso a documentos y secciones, no a líneas: la numeración cambió con ese movimiento.
 
 Este es el problema más evidente que encontré.
 
 Hay documentos que contradicen el código actual:
 
-- `PENDING.md` decía dos veces que no existe updater (las dos secciones duplicadas están hoy en [`history/decisions-3.x.md`](history/decisions-3.x.md) §1), pero está en `src-tauri/Cargo.toml:28` y configurado en `src-tauri/tauri.conf.json:27`.
+- `PENDING.md` decía dos veces que no existe updater (las dos secciones duplicadas ya no están en `PENDING.md`), pero está en `src-tauri/Cargo.toml:28` y configurado en `src-tauri/tauri.conf.json:27`.
 - El `ROADMAP.md` dejaba Flatpak como pendiente, aunque ya está documentada su publicación (`flatpak/`, [`INSTALL.md`](INSTALL.md)); lo que sigue abierto es sólo el icono de bandeja dentro del sandbox ([`PENDING.md`](PENDING.md) §1).
-- `PENDING.md` descartaba CD Ripping (hoy en [`history/decisions-3.x.md`](history/decisions-3.x.md) §2), pero existe `src-tauri/src/cdrip.rs`.
-- El roadmap describía el estado de la versión 3.0 mientras el proyecto está en 3.9.4 (ese relato está hoy en [`history/decisions-3.x.md`](history/decisions-3.x.md) §9).
+- `PENDING.md` descartaba CD Ripping (hoy sólo mencionado en el changelog), pero existe `src-tauri/src/cdrip.rs`.
+- El roadmap describía el estado de la versión 3.0 mientras el proyecto está en 3.9.4 (ese relato ya fue corregido).
 - Hay secciones duplicadas y decisiones históricas mezcladas con trabajo realmente pendiente.
 
 Esto confunde tanto a personas como a agentes: podés terminar reimplementando algo o descartando una función que ya existe.

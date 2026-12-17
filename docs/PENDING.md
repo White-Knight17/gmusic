@@ -2,21 +2,19 @@
 
 > Sólo lo que **sigue abierto**: decisiones por tomar, trabajo genuinamente
 > pendiente y posibilidades anotadas con evidencia. Lo que ya se hizo y lo que
-> describe versiones cerradas está en [`history/`](history/README.md); el plan
+> describe versiones cerradas no se incluye acá; el plan
 > de trabajo futuro está en [`ROADMAP.md`](ROADMAP.md).
 
 ## Registro — cerrado, no es trabajo pendiente
 
 - **Auto-actualización: implementada** (`tauri-plugin-updater` en
   `src-tauri/Cargo.toml`, `createUpdaterArtifacts` en `src-tauri/tauri.conf.json`,
-  `src-tauri/src/updates.rs`, La decisión
-  de 2026-11-17 que la descartaba se revirtió; su historia está en
-  [`history/decisions-3.x.md`](history/decisions-3.x.md) §1.
+  `src-tauri/src/updates.rs`. La decisión de 2026-11-17 que la descartaba
+  se revirtió.
 - **CD ripping: implementado** (`src-tauri/src/cdrip.rs`, UI en
-  `src/app/api/cdrip.ts`). El descarte anterior está en
-  `history/decisions-3.x.md` §2.
+  `src/app/api/cdrip.ts`).
 - **Letras en los tags: no**, por decisión del usuario: la letra vive en el
-  `.lrc` al lado del tema y el pipeline no se toca (`history/decisions-3.x.md` §3).
+  `.lrc` al lado del tema y el pipeline no se toca.
 - **Un backup que lleve las estrellas: implementado** (campo `ratings` del
   `Bundle` en `src-tauri/src/backup.rs`, `ratings::merge_from_bundle` en
   `src-tauri/src/ratings.rs`, glue en `backup_write`/`backup_restore`; contrato en
@@ -76,7 +74,7 @@ exactamente y bajo qué condiciones de uso.
 Usar `api.deezer.com` (sin cuenta, sin token) para **portada, año y género** de
 álbumes locales incompletos, con el mismo criterio del auto-tag: sugerir, no
 volcar. No requiere iframe ni memoria extra. La evaluación completa de Deezer
-como reproductor está en [`history/decisions-3.x.md`](history/decisions-3.x.md) §7.
+como reproductor ya fue evaluada y descartada.
 
 ## 5. Posibles implementaciones con evidencia (sin compromiso)
 
@@ -119,5 +117,5 @@ redescubrirlas, no como deuda.
 Dos límites del editor de etiquetas se quedan como están porque el "arreglo"
 sería inventar un mapeo que lofty no tiene: **MP4 no mapea el sello**
 (`TPUB`/`PUBLISHER` sí funcionan en ID3v2/Vorbis) e **ID3v2 relee 0** al vaciar
-el número de pista dejando su total. Detalle y tests que los pinnean:
-[`history/decisions-3.x.md`](history/decisions-3.x.md) §5.
+el número de pista dejando su total. Los tests que los pinnean están en
+`src-tauri/src/tags_editor.rs`.

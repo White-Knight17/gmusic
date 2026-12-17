@@ -2,6 +2,25 @@
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## v3.10.0 - 2026-12-13
+#### Features
+- (**backup**) la copia de seguridad lleva y restaura las estrellas - (ddca85a) - White Knight
+- (**favoritos**) el ♥ propio de la app, sin servidor - (6227463) - White Knight
+- (**favoritos**) el corazón en la barra y en el menú de fila - (9cb5066) - White Knight
+- (**favoritos**) la vista muestra este equipo y el servidor - (0e76fe7) - White Knight
+- (**podcasts**) importar y exportar suscripciones con OPML - (5331bbf) - White Knight
+#### Bug Fixes
+- (**podcasts**) la URL del feed ya no muestra la clave del placeholder - (dc7c549) - White Knight
+#### Documentation
+- agregar LICENSE e inventario de licencias de terceros - (53da33b) - White Knight
+- agregar documento de arquitectura - (a3ce799) - White Knight
+- catalogar los 153 comandos IPC - (d998c66) - White Knight
+- inventariar almacenamiento y eventos del backend - (af67824) - White Knight
+- cubrir Preferencias y atajos, agregar guía de contribución - (4a7b01c) - White Knight
+#### Tests
+- (**podcasts**) fijar el OPML con e2e - (d1a10b6) - White Knight
+
+- - -
 ## v3.9.4 - 2026-12-10
 #### Bug Fixes
 - gitignore - (bf64f63) - White Knight

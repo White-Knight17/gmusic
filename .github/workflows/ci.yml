@@ -66,6 +66,11 @@ jobs:
       - name: Unit tests (vitest)
         run: bun run test
 
+      # Docs link validator: every relative link in tracked Markdown must
+      # resolve. Catches the drift class that the reorganization fixed by hand.
+      - name: Docs link validator
+        run: bash scripts/check-docs-links.sh
+
       # The Flatpak metadata gate has its own behaviour test (synthetic repos in
       # a temp dir): it needs bash and python3, not flatpak, so it runs here.
       - name: Flatpak metadata gate (self-test)

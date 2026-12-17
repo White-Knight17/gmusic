@@ -1,7 +1,7 @@
 # Roadmap — trabajo futuro
 
 > G-Music está en **3.9.4** (`src-tauri/Cargo.toml`). Este documento tiene **sólo
-> lo que falta**; lo cerrado vive en [`history/`](history/README.md) y las
+> lo que falta**; las
 > decisiones abiertas en [`PENDING.md`](PENDING.md). Un ítem entra acá sólo si
 > se verificó que el repositorio hoy **no** lo tiene.
 
