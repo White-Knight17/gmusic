@@ -182,6 +182,12 @@ jobs:
             echo "::error::missing $PLUGIN; it is left there by the first appimage bundle of tauri"
             exit 1
           fi
+          # Normalize permissions: the extracted tree comes out with 0700
+          # directories on the runner and appimagetool refuses to package a
+          # tree other users cannot read (an AppImage runs as any user). `a+rX`
+          # adds read/execute for group and others, keeping executables.
+          chmod -R a+rX "$WORK/AppDir"
+          chmod a+rx "$WORK"
           export APPIMAGE_EXTRACT_AND_RUN=1 ARCH=x86_64
           export OUTPUT="$WORK/$(basename "$APPIMAGE")"
           "$PLUGIN" --appdir="$WORK/AppDir"
