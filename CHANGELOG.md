@@ -2,6 +2,11 @@
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## v3.10.1 - 2026-12-18
+#### Bug Fixes
+- (**ci**) permisos normalizados del AppDir y secrets del updater en el release
+
+- - -
 ## v3.10.0 - 2026-12-13
 #### Features
 - (**backup**) la copia de seguridad lleva y restaura las estrellas - (ddca85a) - White Knight
